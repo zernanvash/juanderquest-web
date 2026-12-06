@@ -79,80 +79,55 @@ describe('Navigation Red Notification Indicators', () => {
     expect(screen.queryByRole('search')).toBeNull();
   });
 
-  it('renders red notification indicators on desktop sidebar for pages with news (Quests and JuanChoice)', async () => {
+  // Plan 126a: no hardcoded notifications or "news" dots. A menu dot appears only for a real unread
+  // notification whose link points into that page (the mock has one unread alert under /quests).
+  it('shows a red dot on Quests only for a real unread notification, never on JuanChoice', async () => {
     render(<Navigation><div>Content</div></Navigation>);
-
-    // On expanded desktop sidebar, Quests and JuanChoice should have red notif indicators
-    const questsIndicator = screen.getByTestId('notif-indicator-quests');
-    expect(questsIndicator).toBeTruthy();
+    const questsIndicator = await screen.findByTestId('notif-indicator-quests');
     expect(questsIndicator.getAttribute('aria-label')).toBe('New updates available');
-
-    const choiceIndicator = screen.getByTestId('notif-indicator-choice');
-    expect(choiceIndicator).toBeTruthy();
-    expect(choiceIndicator.getAttribute('aria-label')).toBe('New updates available');
-
-    // Home should NOT have notif indicator because active route is /dashboard
+    expect(screen.queryByTestId('notif-indicator-choice')).toBeNull();
     expect(screen.queryByTestId('notif-indicator-dashboard')).toBeNull();
   });
 
-  it('renders red notification indicators inside mobile drawer for pages with news', async () => {
+  it('shows no dots and no badge when there are no real notifications', async () => {
+    notificationsApi.getNotifications.mockResolvedValue([]);
+    render(<Navigation><div>Content</div></Navigation>);
+    await waitFor(() => expect(notificationsApi.getNotifications).toHaveBeenCalled());
+    expect(screen.queryByTestId('notif-indicator-quests')).toBeNull();
+    expect(screen.queryByTestId('bottom-notif-indicator-quests')).toBeNull();
+    expect(screen.queryByText('Hundred Islands Trail Quest')).toBeNull();
+    expect(screen.queryByText('Community DAO Proposal #2')).toBeNull();
+  });
+
+  it('renders the real-notification dot inside the mobile drawer and bottom bar', async () => {
     render(
       <Navigation sidePanel={<div>Highlights Panel</div>} sidePanelTitle="Explorer Highlights">
         <div>Content</div>
       </Navigation>
     );
-
-    // Open mobile drawer
-    const openDrawerBtn = screen.getByLabelText('Open navigation menu');
-    fireEvent.click(openDrawerBtn);
-
-    // Mobile drawer should display red indicators for Quests and JuanChoice
-    const drawerQuestsIndicator = screen.getByTestId('drawer-notif-indicator-quests');
-    expect(drawerQuestsIndicator).toBeTruthy();
-
-    const drawerChoiceIndicator = screen.getByTestId('drawer-notif-indicator-choice');
-    expect(drawerChoiceIndicator).toBeTruthy();
-
-    // SidePanel highlights button inside drawer should have unvisited indicator
+    fireEvent.click(screen.getByLabelText('Open navigation menu'));
+    expect(await screen.findByTestId('drawer-notif-indicator-quests')).toBeTruthy();
+    expect(screen.queryByTestId('drawer-notif-indicator-choice')).toBeNull();
+    expect(screen.getByTestId('bottom-notif-indicator-quests')).toBeTruthy();
     const sidePanelIndicator = screen.getByTestId('sidepanel-drawer-notif-indicator');
-    expect(sidePanelIndicator).toBeTruthy();
     expect(sidePanelIndicator.getAttribute('aria-label')).toBe('New highlights');
   });
 
-  it('renders red notification indicator on mobile bottom bar for Quests tab', () => {
-    render(<Navigation><div>Content</div></Navigation>);
-
-    const bottomQuestsIndicator = screen.getByTestId('bottom-notif-indicator-quests');
-    expect(bottomQuestsIndicator).toBeTruthy();
-  });
-
-  it('clears page notification indicator when active pathname matches the route', async () => {
+  it('hides the dot on the page you are already on', async () => {
     currentPathname = '/quests';
     render(<Navigation><div>Content</div></Navigation>);
-
-    // Since currentPathname is /quests, the indicator for quests should be cleared
+    await waitFor(() => expect(notificationsApi.getNotifications).toHaveBeenCalled());
     expect(screen.queryByTestId('notif-indicator-quests')).toBeNull();
     expect(screen.queryByTestId('drawer-notif-indicator-quests')).toBeNull();
-
-    // JuanChoice is not the active route, so it should still have its indicator
-    expect(screen.getByTestId('notif-indicator-choice')).toBeTruthy();
   });
 
   it('clears all notification indicators when Mark All Read is clicked', async () => {
     render(<Navigation><div>Content</div></Navigation>);
-
-    // Open Activity dropdown on desktop sidebar
-    const activityBtn = screen.getByLabelText('Notifications and Activity');
-    fireEvent.click(activityBtn);
-
-    // Click "Mark all read"
-    const markAllReadBtns = screen.getAllByText('Mark all read');
-    fireEvent.click(markAllReadBtns[0]);
-
-    // All red indicators should now be cleared
+    await screen.findByTestId('notif-indicator-quests');
+    fireEvent.click(screen.getByLabelText('Notifications and Activity'));
+    fireEvent.click(screen.getAllByText('Mark all read')[0]);
     await waitFor(() => {
       expect(screen.queryByTestId('notif-indicator-quests')).toBeNull();
-      expect(screen.queryByTestId('notif-indicator-choice')).toBeNull();
       expect(screen.queryByTestId('bottom-notif-indicator-quests')).toBeNull();
     });
   });

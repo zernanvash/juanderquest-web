@@ -49,36 +49,6 @@ export interface NavigationNotification {
   durable?: boolean;
 }
 
-const INITIAL_NOTIFICATIONS: NavigationNotification[] = [
-  {
-    id: 'notif-quests-active',
-    title: 'Hundred Islands Trail Quest',
-    description: 'New eco-quest active! Visit Governor Island & Quezon Island to claim 150 mJDQ.',
-    time: '25m ago',
-    href: '/quests',
-    read: false,
-    type: 'quest',
-  },
-  {
-    id: 'notif-choice-proposal',
-    title: 'Community DAO Proposal #2',
-    description: 'Voting is open for Bolinao Heritage Trail preservation incentives.',
-    time: '3h ago',
-    href: '/choice',
-    read: false,
-    type: 'dao',
-  },
-  {
-    id: 'notif-welcome',
-    title: 'Welcome to JuanDerQuest',
-    description: 'Explore Ilocos Region destinations, verify arrivals, and earn civic tokens.',
-    time: '1d ago',
-    href: '/dashboard',
-    read: true,
-    type: 'system',
-  },
-];
-
 export const Navigation: React.FC<{
   children?: React.ReactNode;
   fullBleed?: boolean;
@@ -101,7 +71,7 @@ export const Navigation: React.FC<{
   const [isDesktopDrawerCollapsed, setIsDesktopDrawerCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NavigationNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NavigationNotification[]>([]);
   const [durableNotificationItems, setDurableNotificationItems] = useState<NavigationNotification[]>([]);
   const [visitedNewsPages, setVisitedNewsPages] = useState<Set<string>>(new Set());
   const [sidePanelVisited, setSidePanelVisited] = useState<boolean>(false);
@@ -130,6 +100,12 @@ export const Navigation: React.FC<{
       // The activity menu remains usable if durable notifications are temporarily unavailable.
     }
   }, [user]);
+
+  // Plan 126a: load real notifications once for a signed-in user (the badge has no hardcoded items any more),
+  // and again whenever the activity menu opens.
+  useEffect(() => {
+    void loadDurableNotifications();
+  }, [loadDurableNotifications]);
 
   useEffect(() => {
     if (isNotificationsOpen) void loadDurableNotifications();
@@ -366,7 +342,7 @@ export const Navigation: React.FC<{
       if (pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`))) {
         return false;
       }
-      const hasUnread = notifications.some(
+      const hasUnread = allNotifications.some(
         (n) =>
           !n.read &&
           (n.href === item.href ||
@@ -376,7 +352,7 @@ export const Navigation: React.FC<{
       );
       return Boolean(hasUnread || (item.hasNews && !visitedNewsPages.has(item.href)));
     },
-    [notifications, pathname, visitedNewsPages]
+    [allNotifications, pathname, visitedNewsPages]
   );
 
   // Primary destinations stay unlabeled at the top; secondary areas are grouped
@@ -388,9 +364,9 @@ export const Navigation: React.FC<{
         { label: 'Home', href: '/dashboard', icon: LayoutDashboard },
         { label: 'Explore Feed', href: '/explore', icon: Compass },
         { label: 'Map', href: '/map', icon: MapPin },
-        { label: 'Eco-Quests', href: '/quests', icon: Zap, hasNews: true },
+        { label: 'Eco-Quests', href: '/quests', icon: Zap },
         { label: 'Trails', href: '/trails', icon: Compass },
-        { label: 'JuanChoice', href: '/choice', icon: Award, hasNews: true },
+        { label: 'JuanChoice', href: '/choice', icon: Award },
       ],
     },
     {
@@ -1001,7 +977,7 @@ export const Navigation: React.FC<{
           { label: 'Home', href: '/dashboard', icon: LayoutDashboard },
           { label: 'Explore', href: '/explore', icon: Compass },
           { label: 'Map', href: '/map', icon: MapPin },
-          { label: 'Quests', href: '/quests', icon: Zap, hasNews: true },
+          { label: 'Quests', href: '/quests', icon: Zap },
           { label: 'Profile', href: userProfileHref, icon: User },
         ].map((item) => {
           const Icon = item.icon;
