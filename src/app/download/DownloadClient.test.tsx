@@ -42,8 +42,19 @@ describe('Plan 114: Commercial DownloadClient', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows v0.3.n BETA, Open Beta disclaimer, Report Bug link, and hides developer clutter', async () => {
-    render(<DownloadClient />);
+  it('renders live SSR version, honest Region I features, Open Beta disclaimer, Report Bug link, and hides developer clutter', async () => {
+    render(
+      <DownloadClient
+        initialVersion={{
+          versionName: '0.4.9',
+          versionCode: 235,
+          fileName: 'juanderquest-v0.4.9.apk',
+          sizeBytes: 84_000_000,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('latest-version').textContent).toBe('v0.4.9 BETA');
 
     await waitFor(() => {
       expect(screen.getByTestId('latest-version').textContent).toBe('v0.3.10 BETA');
@@ -58,6 +69,9 @@ describe('Plan 114: Commercial DownloadClient', () => {
     expect(screen.getByTestId('nav-report-bug').getAttribute('href')).toBe(
       '/report-bug?version=v0.3.10%20BETA',
     );
+    expect(document.body.textContent).toContain('Photographed Region I Spots');
+    expect(document.body.textContent).not.toContain('Turn the Philippines Into Your Next Adventure');
+    expect(document.body.textContent).not.toContain('v0.3 BETA');
 
     // Owner 2026-11-24: Google Play "coming soon" badge under the download button, not a link; no Pangasinan copy.
     const play = screen.getByTestId('play-soon');

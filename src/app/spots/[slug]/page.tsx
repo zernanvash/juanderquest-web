@@ -21,6 +21,7 @@ interface PublicSpot {
   gps_lng?: number;
   image_url?: string | null;
   is_test?: boolean;
+  [key: string]: unknown;
 }
 
 export const dynamic = 'force-dynamic';
@@ -120,7 +121,7 @@ export default async function SpotDetailPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <SpotDetailClient slug={spot?.id ?? slug} />
+      <SpotDetailClient slug={spot?.id ?? slug} initialSpot={spot} />
     </>
   );
 }

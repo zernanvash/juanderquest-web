@@ -14,7 +14,7 @@ import { AR_SANDBOX_URL, designLine, previousReleases, type ApkRelease } from '.
 
 const DIRECT_API_DOWNLOAD_URL = `${API_BASE_URL}/app/download`;
 
-interface VersionMeta {
+export interface VersionMeta {
   versionName: string;
   versionCode: number;
   fileName: string;
@@ -26,48 +26,54 @@ function formatSize(bytes: number): string {
 }
 
 function formatBetaVersion(versionName: string | undefined): string {
-  if (!versionName) return 'v0.3 BETA';
+  if (!versionName) return 'OPEN BETA';
   const clean = versionName.replace(/^v/i, '').trim();
-  return clean ? `v${clean} BETA` : 'v0.3 BETA';
+  return clean ? `v${clean} BETA` : 'OPEN BETA';
 }
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
 
 const FEATURES: { title: string; text: string; icon: string }[] = [
   {
-    title: 'Real-World Quests',
-    text: 'Check in at landmarks, complete challenges, and level up your Traveler Passport.',
+    title: 'Photographed Region I Spots',
+    text: 'Browse photographed destinations and local stories across the Ilocos Region (Region I).',
     icon: '/pixel/questMarker.png',
   },
   {
-    title: 'AR Treasure & Mini-Games',
-    text: 'Spot 3D pixel markers on-site and play classic Laro ng Lahi AR mini-games.',
-    icon: '/pixel/juanIdle.png',
-  },
-  {
-    title: 'Smart Routes & Maps',
-    text: 'Discover quieter hidden gems and navigate straight to every stop with turn-by-turn routes.',
+    title: 'Map & Turn-by-Turn Routes',
+    text: 'Navigate straight to every stop with in-app routing and quieter hidden-gem alternatives.',
     icon: '/illustrations/nature-coast.svg',
   },
   {
-    title: 'Suki Cards & Local Perks',
-    text: 'Collect stamps at partner shops and redeem traveler vouchers.',
+    title: 'Check-In Quests & Quizzes',
+    text: 'Check in at landmarks, answer cultural quizzes, and level up your Traveler Passport.',
+    icon: '/pixel/juanIdle.png',
+  },
+  {
+    title: 'Trails & Trail Vlogs',
+    text: 'Follow curated trails and record JuanLog video recaps on the road. Suki perks & AR quests coming later.',
     icon: '/jdq-token.png',
   },
 ];
 
 const HIGHLIGHTS = [
-  'Scan Suki QR at partner shops to earn stamps',
-  'Play AR Laro ng Lahi mini-games at landmarks',
-  'Discover hidden gems without crowds',
-  'Vote weekly in JuanChoice for top local spots',
+  'Browse photographed Region I destinations',
+  'Navigate with turn-by-turn in-app routes',
+  'Complete check-in quests & cultural quizzes',
+  'Record & share JuanLog trail vlogs',
 ];
 
-export function DownloadClient({ releases = [] }: { releases?: ApkRelease[] }) {
+export function DownloadClient({
+  releases = [],
+  initialVersion = null,
+}: {
+  releases?: ApkRelease[];
+  initialVersion?: VersionMeta | null;
+}) {
   const containerRef = useRef<HTMLElement>(null);
   const ctaWrapRef = useRef<HTMLDivElement>(null);
 
-  const [version, setVersion] = useState<VersionMeta | null>(null);
+  const [version, setVersion] = useState<VersionMeta | null>(initialVersion);
   const [isCopied, setIsCopied] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
@@ -96,7 +102,7 @@ export function DownloadClient({ releases = [] }: { releases?: ApkRelease[] }) {
         });
       })
       .catch(() => {
-        // Fallback label "v0.3 BETA" stays visible.
+        // Fallback label "OPEN BETA" stays visible when version is unavailable.
       });
   }, []);
 
@@ -210,7 +216,7 @@ export function DownloadClient({ releases = [] }: { releases?: ApkRelease[] }) {
   const betaLabel = formatBetaVersion(version?.versionName);
   const size = version ? formatSize(version.sizeBytes) : '';
   const older = version?.versionCode ? previousReleases(releases, version.versionCode) : [];
-  const reportBugHref = `/report-bug?version=${encodeURIComponent(betaLabel)}`;
+  const reportBugHref = version?.versionName ? `/report-bug?version=${encodeURIComponent(betaLabel)}` : '/report-bug';
 
   return (
     <main ref={containerRef} className={cx(pixelTitle.variable, pixelBody.variable, styles.screen)}>
@@ -259,9 +265,10 @@ export function DownloadClient({ releases = [] }: { releases?: ApkRelease[] }) {
             className={styles.logo}
             data-anim="logo-float"
           />
-          <h1 className={styles.title}>Turn the Philippines Into Your Next Adventure</h1>
+          <h1 className={styles.title}>Explore the Ilocos Region Like Never Before</h1>
           <p className={styles.tagline}>
-            Play real-world quests, hunt AR treasures, and unlock local Suki perks — free on Android.
+            Discover photographed Region I spots, follow turn-by-turn routes, complete check-in quests, and record
+            Trail Vlogs — free on Android.
           </p>
         </header>
 

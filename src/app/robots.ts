@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const isPresentation = process.env.NEXT_PUBLIC_JDQ_PRESENTATION_MODE === 'true' ||
+  const isPresentation =
+    process.env.NEXT_PUBLIC_JDQ_PRESENTATION_MODE === 'true' ||
     process.env.NEXT_DIST_DIR === '.next-presentation';
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://juanderquest.app';
 
@@ -22,7 +23,16 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/profile', '/history', '/login'],
+        disallow: [
+          '/settings',
+          '/merchant',
+          '/economy-lab',
+          '/history',
+          '/saved',
+          '/transactions',
+          '/login',
+          '/api/',
+        ],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

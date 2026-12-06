@@ -72,7 +72,7 @@ export function PinAimCard({ center, onContinue, onUseMyLocation, onCancel, loca
           <h3 className="text-base font-black leading-tight text-[#2C221E]">{title}</h3>
           <p className="text-xs text-[#514532]">{current?.formatted_address ?? 'We could not read the address here. You can still continue and type it.'}</p>
           {current && <p className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-[#2D6A4F]">{categoryLabel(current.suggested_category, current.suggested_subcategory)}</p>}
-          {current?.outside_pangasinan && <p className="text-[11px] font-bold text-amber-800">Outside Pangasinan — double-check the pin.</p>}
+          {current?.outside_pangasinan && <p className="text-[11px] font-bold text-amber-800">Outside the Ilocos Region — double-check the pin.</p>}
         </div>
       )}
       {duplicate && (

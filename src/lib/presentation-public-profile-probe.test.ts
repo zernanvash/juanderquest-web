@@ -108,7 +108,16 @@ describe('JuanChoice Presentation Web Crawler & Configuration Probe', () => {
         {
           userAgent: '*',
           allow: '/',
-          disallow: ['/profile', '/history', '/login'],
+          disallow: [
+            '/settings',
+            '/merchant',
+            '/economy-lab',
+            '/history',
+            '/saved',
+            '/transactions',
+            '/login',
+            '/api/',
+          ],
         },
       ]);
       expect(robotsResult.sitemap).toBe('https://juanderquest.app/sitemap.xml');

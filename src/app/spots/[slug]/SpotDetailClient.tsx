@@ -59,11 +59,12 @@ function getAuthorBadges(authorName: string, currentUser?: { displayName?: strin
 
 interface SpotDetailClientProps {
   slug: string;
+  initialSpot?: Parameters<typeof normalizeSpot>[0] | null;
 }
 
-export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
+export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initialSpot = null }) => {
   const router = useRouter();
-  const [spot, setSpot] = useState<SpotModel | null>(null);
+  const [spot, setSpot] = useState<SpotModel | null>(() => (initialSpot ? normalizeSpot(initialSpot) : null));
   const [alternatives, setAlternatives] = useState<SpotModel[]>([]);
   // Plan 71: arriving from the Read-a-story Daily Mission highlights the story for a moment.
   const storyMission = useMissionHighlight('read_story', { scrollElementId: 'spot-about', ready: Boolean(spot) });

@@ -29,7 +29,7 @@ export function ReportBugClient() {
   const [category, setCategory] = useState<BugCategory>('crash');
   const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
-  const [appVersion, setAppVersion] = useState(initialVersion || 'v0.3 BETA');
+  const [appVersion, setAppVersion] = useState(initialVersion);
   const [deviceInfo, setDeviceInfo] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [website, setWebsite] = useState(''); // Honeypot

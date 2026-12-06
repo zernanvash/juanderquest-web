@@ -12,19 +12,27 @@ function makeRefreshSeed(): string {
   return `rs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function useRankedFeed(identity: string) {
-  const [spots, setSpots] = useState<SpotModel[]>([]);
-  const [loading, setLoading] = useState(true);
+export interface RankedFeedInitialData {
+  initialSpots?: SpotModel[];
+  initialCursor?: string | null;
+  initialHasMore?: boolean;
+}
+
+export function useRankedFeed(identity: string, initial?: RankedFeedInitialData) {
+  const hasInitialSpots = Boolean(initial?.initialSpots && initial.initialSpots.length > 0);
+  const [spots, setSpots] = useState<SpotModel[]>(() => initial?.initialSpots ?? []);
+  const [loading, setLoading] = useState(() => !hasInitialSpots);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(() => initial?.initialHasMore ?? true);
   const [expired, setExpired] = useState(false);
-  const cursor = useRef<string | null>(null);
+  const cursor = useRef<string | null>(initial?.initialCursor ?? null);
   const pending = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const refreshSeedRef = useRef<string>(makeRefreshSeed());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
+  const skippedInitialFetchRef = useRef(false);
 
   const isSignedIn = Boolean(identity && identity !== 'guest');
   const isSignedInRef = useRef(isSignedIn);
@@ -236,6 +244,11 @@ export function useRankedFeed(identity: string) {
   }, []);
 
   useEffect(() => {
+    if (!skippedInitialFetchRef.current && hasInitialSpots && identity === 'guest') {
+      skippedInitialFetchRef.current = true;
+      return;
+    }
+    skippedInitialFetchRef.current = true;
     setSpots([]);
     void fetchPage(true);
     return () => {
@@ -243,7 +256,7 @@ export function useRankedFeed(identity: string) {
       pending.current?.abort();
       pending.current = null;
     };
-  }, [identity, fetchPage]);
+  }, [identity, fetchPage, hasInitialSpots]);
 
   useEffect(() => {
     const handlePreviewChange = () => {

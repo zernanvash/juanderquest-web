@@ -87,7 +87,7 @@ function resolveAreaByIdOrName(query: string): AreaDefinition | undefined {
     if (parts.length > 1) {
       const parentKnown = findAreaByIdOrName(parts[0]);
       const parentName = parentKnown ? parentKnown.name : parts[0].replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      const breadcrumbStr = `Pangasinan › ${parentName} › ${displayName}`;
+      const breadcrumbStr = `Ilocos Region › ${parentName} › ${displayName}`;
       return {
         id: q,
         name: displayName,
@@ -96,18 +96,18 @@ function resolveAreaByIdOrName(query: string): AreaDefinition | undefined {
         center: PANGASINAN_CENTER,
         zoom: 14,
         keywords: [q, displayName.toLowerCase()],
-        breadcrumb: ['Pangasinan', parentName, displayName],
+        breadcrumb: ['Ilocos Region', parentName, displayName],
       };
     }
     return {
       id: q,
       name: displayName,
       type: 'city',
-      subtitle: `Pangasinan › ${displayName}`,
+      subtitle: `Ilocos Region › ${displayName}`,
       center: PANGASINAN_CENTER,
       zoom: 12,
       keywords: [q, displayName.toLowerCase()],
-      breadcrumb: ['Pangasinan', displayName],
+      breadcrumb: ['Ilocos Region', displayName],
     };
   }
   return undefined;
@@ -1185,7 +1185,7 @@ export default function QuestMapPage() {
                     id: areaId,
                     name: areaId.split('--').pop() || areaId,
                     type: areaId.includes('--') ? 'municipality' : 'city',
-                    subtitle: 'Pangasinan territory',
+                    subtitle: 'Ilocos Region (Region I)',
                     center: PANGASINAN_CENTER,
                     zoom: 13,
                     keywords: [areaId],
