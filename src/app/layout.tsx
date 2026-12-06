@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
+import { RealtimeProvider } from '@/lib/realtime';
 import { MobileGuard } from '@/components/MobileGuard';
 import { CookieConsent } from '@/components/CookieConsent';
 import { WebAnalytics } from '@/components/WebAnalytics';
-import { StickyMobileCta } from '@/components/StickyMobileCta';
 import { WalletAccessGate } from '@/components/WalletAccessGate';
 
 // Plan 126e: self-hosted by next/font (no render-blocking Google Fonts @import); globals.css font stacks use --font-jakarta.
@@ -46,10 +46,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full flex flex-col bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] selection:bg-[var(--color-brand-accent)]/30 overflow-x-clip">
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <AuthProvider>
-          <MobileGuard><WalletAccessGate>{children}</WalletAccessGate></MobileGuard>
-          <StickyMobileCta />
-          <CookieConsent />
-          <WebAnalytics />
+          <RealtimeProvider>
+            <MobileGuard><WalletAccessGate>{children}</WalletAccessGate></MobileGuard>
+            <CookieConsent />
+            <WebAnalytics />
+          </RealtimeProvider>
         </AuthProvider>
       </body>
     </html>

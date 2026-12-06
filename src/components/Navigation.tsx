@@ -25,18 +25,22 @@ import {
   PanelLeft,
   PanelLeftClose,
   ChevronRight,
+  ChevronDown,
   ChevronUp,
   Users,
+  Plus,
+  Download,
+  Bug,
 } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { CelebrationEffects, triggerCelebration } from '@/components/CelebrationEffects';
 import { AnimatedCounter } from '@/components/AnimatedCounter';
+import { GlobalSearchBar } from '@/components/GlobalSearchBar';
 import { fetchMerchantMe } from '@/lib/api';
 import { getNotifications, markAllNotificationsRead, markNotificationRead, type DurableNotification } from '@/lib/notifications-api';
 import { CosmeticAvatar } from '@/components/cosmetics/CosmeticAvatar';
 import { DisplayName } from '@/components/cosmetics/DisplayName';
 import { StampBalanceChip } from '@/components/stamps/StampBalanceChip';
-import { appOnlyFeatureFor } from '@/config/appOnlyRoutes';
 
 export interface NavigationNotification {
   id: string;
@@ -77,7 +81,9 @@ export const Navigation: React.FC<{
   const [sidePanelVisited, setSidePanelVisited] = useState<boolean>(false);
   const [logoutError, setLogoutError] = useState('');
   const [rewardToast, setRewardToast] = useState<{ diff: number; total: number } | null>(null);
+  const [levelUpToast, setLevelUpToast] = useState<{ level: number; title: string } | null>(null);
   const [hasMerchantOwnership, setHasMerchantOwnership] = useState<boolean>(false);
+  const [moreCommunityOpen, setMoreCommunityOpen] = useState<boolean>(true);
 
   const loadDurableNotifications = useCallback(async () => {
     if (!user) {
@@ -144,9 +150,31 @@ export const Navigation: React.FC<{
         }, 6000);
       }
     };
+    const handleLevelUp = (e: Event) => {
+      const custom = e as CustomEvent<{ level: number; title: string }>;
+      if (custom.detail) {
+        setLevelUpToast(custom.detail);
+        triggerCelebration({ type: 'poppers', playAudio: true });
+        setTimeout(() => {
+          setLevelUpToast(null);
+        }, 6500);
+      }
+    };
+    const handleRealtime = (e: Event) => {
+      const detail = (e as CustomEvent<{ type?: string }>).detail;
+      if (detail?.type === 'notification') {
+        void loadDurableNotifications();
+      }
+    };
     window.addEventListener('jdq:reward-received', handleReward);
-    return () => window.removeEventListener('jdq:reward-received', handleReward);
-  }, []);
+    window.addEventListener('jdq:level-up', handleLevelUp);
+    window.addEventListener('jdq:realtime-event', handleRealtime);
+    return () => {
+      window.removeEventListener('jdq:reward-received', handleReward);
+      window.removeEventListener('jdq:level-up', handleLevelUp);
+      window.removeEventListener('jdq:realtime-event', handleRealtime);
+    };
+  }, [loadDurableNotifications]);
 
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -355,10 +383,9 @@ export const Navigation: React.FC<{
     [allNotifications, pathname, visitedNewsPages]
   );
 
-  // Primary destinations stay unlabeled at the top; secondary areas are grouped
-  // so the rail stays scannable. Flair marks availability: Soon, or App for
-  // features that are only in the Android app (they open /download).
-  const navGroups: NavGroup[] = ([
+  // Plan 129 WP-2: full-parity web navigation with zero (App) trap flairs.
+  // Secondary/ramping surfaces sit under collapsible "More / Community" (Decision D2).
+  const navGroups: NavGroup[] = [
     {
       items: [
         { label: 'Home', href: '/dashboard', icon: LayoutDashboard },
@@ -366,14 +393,14 @@ export const Navigation: React.FC<{
         { label: 'Map', href: '/map', icon: MapPin },
         { label: 'Eco-Quests', href: '/quests', icon: Zap },
         { label: 'Trails', href: '/trails', icon: Compass },
-        { label: 'JuanChoice', href: '/choice', icon: Award },
       ],
     },
     {
-      label: 'Community',
+      label: 'More / Community',
       items: [
-        { label: 'Shop', href: '/shop', icon: ShoppingBag },
         { label: 'Plaza', href: '/plaza', icon: Users },
+        { label: 'JuanChoice', href: '/choice', icon: Award },
+        { label: 'Shop', href: '/shop', icon: ShoppingBag },
         hasMerchantOwnership
           ? { label: 'Merchant Dashboard', href: '/merchant', icon: Store }
           : { label: 'Merchant Hub', href: '/affiliate', icon: Store },
@@ -382,17 +409,22 @@ export const Navigation: React.FC<{
     {
       label: 'Account',
       items: [
+        { label: 'Notifications', href: '/notifications', icon: Bell },
         { label: 'Explorer Settings', href: '/settings', icon: Settings },
+        { label: 'Download App', href: '/download', icon: Download },
+        { label: 'Report a Bug', href: '/report-bug', icon: Bug },
       ],
     },
-  ] as NavGroup[]).map((group) => ({
-    ...group,
-    items: group.items.map((item) => (appOnlyFeatureFor(item.href) ? { ...item, flair: 'App' } : item)),
-  }));
+  ];
 
-  // Compute Gamified Level & XP (Level = points / 50 + 1)
+  // Plan 129 WP-2 / Plan 127 WP-1: lifetime XP Explorer level from GET /auth/me.
   const currentPoints = user?.points ?? 0;
-  const currentLevel = Math.floor(currentPoints / 50) + 1;
+  const explorer = user?.explorer ?? null;
+  const currentLevel = explorer?.level ?? null;
+  const xpInTier = explorer ? Math.max(0, explorer.xp - explorer.currentTierBaseXp) : 0;
+  const xpTierSpan = explorer ? Math.max(1, explorer.nextLevelXp - explorer.currentTierBaseXp) : 1;
+  const xpPercent = explorer ? Math.min(100, Math.round((xpInTier / xpTierSpan) * 100)) : 0;
+  const xpToNext = explorer ? Math.max(0, explorer.nextLevelXp - explorer.xp) : 0;
 
   const userProfileHref = user?.handle
     ? `/profile/${user.handle.replace(/^@/, '')}`
@@ -446,6 +478,134 @@ export const Navigation: React.FC<{
           </div>
         </aside>
       )}
+
+      {/* Level-Up Celebration Toast (Plan 129 WP-2) */}
+      {levelUpToast && (
+        <aside
+          aria-live="polite"
+          className="fixed top-20 right-4 sm:right-8 z-50 animate-in slide-in-from-top-4 fade-in duration-300 max-w-sm w-full"
+        >
+          <div className="bg-gradient-to-r from-[#582F0E] to-[#7B4B27] text-white p-4 sm:p-5 rounded-2xl border border-[#FFB703]/60 shadow-2xl flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+              <Award className="w-5 h-5 text-[#FFB703]" />
+            </div>
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#FFB703] uppercase tracking-wider">
+                  Level Up!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLevelUpToast(null)}
+                  className="text-stone-300 hover:text-white cursor-pointer"
+                  aria-label="Dismiss level-up toast"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-white font-bold">
+                Reached Explorer Level {levelUpToast.level}
+              </p>
+              <p className="text-[11px] text-amber-100">{levelUpToast.title}</p>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Desktop Sticky Global Top Header Bar (Facebook-style shell, Plan 129 WP-2) */}
+      <header className="hidden lg:flex sticky top-0 z-40 shrink-0 h-14 bg-white/95 backdrop-blur-md border-b border-[var(--color-border-default)] px-4 items-center justify-between gap-4 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href={user ? '/dashboard' : '/explore'}
+            className="flex items-center gap-2 shrink-0"
+            title="JuanDerQuest"
+          >
+            <div className="w-8 h-8 rounded-xl bg-white border border-[var(--color-border-default)] p-1 flex items-center justify-center shadow-xs">
+              <img src="/logo.png" alt="JuanDerQuest" width="24" height="24" className="w-6 h-6 object-contain" />
+            </div>
+            <span className="font-black text-sm text-[var(--color-brand-brown)] tracking-tight">
+              JuanDerQuest
+            </span>
+          </Link>
+          <GlobalSearchBar className="w-56 xl:w-72" />
+        </div>
+
+        <nav aria-label="Primary Top Navigation" className="flex items-center gap-1 h-full">
+          {[
+            { label: 'Home', href: '/dashboard', icon: LayoutDashboard },
+            { label: 'Explore', href: '/explore', icon: Compass },
+            { label: 'Map', href: '/map', icon: MapPin },
+            { label: 'Quests', href: '/quests', icon: Zap },
+            { label: 'Plaza', href: '/plaza', icon: Users },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active =
+              tab.href === '/dashboard'
+                ? pathname === '/dashboard' || pathname === '/'
+                : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative h-full px-3.5 flex items-center gap-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? 'text-[var(--color-brand-primary)]'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-brand-primary)] hover:bg-[var(--color-bg-subtle)]/70'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {active && (
+                  <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[var(--color-brand-primary)]" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/map/add-spot"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[var(--color-bg-subtle)] hover:bg-[var(--color-bg-hover)] border border-[var(--color-border-default)] text-xs font-bold text-[var(--color-brand-brown)] transition-colors"
+            title="Post a destination"
+          >
+            <Plus className="w-3.5 h-3.5 text-[var(--color-brand-primary)]" />
+            <span className="hidden xl:inline">Post Spot</span>
+          </Link>
+
+          {user ? (
+            <>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#FFF8E1] border border-[#FFB703]/45 text-xs font-extrabold text-[#582F0E] hover:bg-[#FFDEA9]/40 transition-colors"
+                title="Your mJDQ balance"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#B45309]" />
+                <span>{currentPoints.toLocaleString()} mJDQ</span>
+              </Link>
+              <Link
+                href={userProfileHref}
+                className="inline-flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full border border-[var(--color-border-default)] bg-white hover:bg-[var(--color-bg-subtle)] transition-colors"
+                title={user.displayName}
+              >
+                <CosmeticAvatar src={user.avatarUrl} name={user.displayName} frame={user.cosmetics?.frame} size="xs" />
+                <span className="text-xs font-bold text-[var(--color-brand-brown)] max-w-[100px] truncate">
+                  {user.displayName}
+                </span>
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[var(--color-brand-primary)] hover:bg-[var(--color-brand-primary-hover)] text-xs font-bold text-white transition-colors"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Login</span>
+            </Link>
+          )}
+        </div>
+      </header>
 
       {/* Compact Mobile/Tablet Top Bar (Hidden on desktop lg+) */}
       <header className="lg:hidden sticky top-0 z-40 shrink-0 h-14 bg-white/95 backdrop-blur-md border-b border-[var(--color-border-default)] px-3 sm:px-4 flex items-center justify-between shadow-xs gap-2">
@@ -557,19 +717,19 @@ export const Navigation: React.FC<{
 
                 <div className="pt-2 border-t border-[var(--color-border-default)] flex items-center justify-between text-[11px]">
                   <Link
-                    href="/quests"
+                    href="/notifications"
                     onClick={() => setIsNotificationsOpen(false)}
                     className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline flex items-center gap-1"
                   >
-                    <span>View all quests</span>
+                    <span>View all notifications</span>
                     <span>→</span>
                   </Link>
                   <Link
-                    href="/settings"
+                    href="/settings/notifications"
                     onClick={() => setIsNotificationsOpen(false)}
-                    className="text-xs text-stone-400 hover:text-stone-700"
+                    className="text-xs text-stone-500 hover:text-stone-700"
                   >
-                    Settings
+                    Preferences
                   </Link>
                 </div>
               </div>
@@ -763,19 +923,19 @@ export const Navigation: React.FC<{
 
                 <div className="pt-2 border-t border-[var(--color-border-default)] flex items-center justify-between text-[11px]">
                   <Link
-                    href="/quests"
+                    href="/notifications"
                     onClick={() => setIsNotificationsOpen(false)}
                     className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline flex items-center gap-1"
                   >
-                    <span>Quests</span>
+                    <span>All notifications</span>
                     <span>→</span>
                   </Link>
                   <Link
-                    href="/settings"
+                    href="/settings/notifications"
                     onClick={() => setIsNotificationsOpen(false)}
-                    className="text-xs text-stone-400 hover:text-stone-700"
+                    className="text-xs text-stone-500 hover:text-stone-700"
                   >
-                    Settings
+                    Preferences
                   </Link>
                 </div>
               </div>
@@ -790,10 +950,23 @@ export const Navigation: React.FC<{
                 className={groupIndex > 0 ? 'mt-3 border-t border-[var(--color-border-default)]/50 pt-2' : ''}
               >
                 {group.label && !isDesktopDrawerCollapsed && (
-                  <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-                    {group.label}
-                  </p>
+                  group.label === 'More / Community' ? (
+                    <button
+                      type="button"
+                      onClick={() => setMoreCommunityOpen((prev) => !prev)}
+                      aria-expanded={moreCommunityOpen}
+                      className="w-full px-3 pb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] hover:text-[var(--color-brand-primary)] cursor-pointer"
+                    >
+                      <span>{group.label}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreCommunityOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  ) : (
+                    <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+                      {group.label}
+                    </p>
+                  )
                 )}
+                {(group.label !== 'More / Community' || isDesktopDrawerCollapsed || moreCommunityOpen) && (
                 <div className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = item.icon;
@@ -874,6 +1047,7 @@ export const Navigation: React.FC<{
                     );
                   })}
                 </div>
+                )}
               </div>
             ))}
           </div>
@@ -887,7 +1061,7 @@ export const Navigation: React.FC<{
                 className={`rounded-xl border border-[var(--color-border-default)] bg-white/80 hover:border-[var(--color-brand-primary)]/40 transition group ${
                   isDesktopDrawerCollapsed ? 'flex justify-center p-1.5' : 'block px-2.5 py-2'
                 }`}
-                title={isDesktopDrawerCollapsed ? `${user.displayName} · Level ${currentLevel}` : undefined}
+                title={isDesktopDrawerCollapsed ? `${user.displayName}${currentLevel ? ` · Level ${currentLevel}` : ''}` : undefined}
                 aria-label="View your traveler passport"
               >
                 <div className={`flex items-center ${isDesktopDrawerCollapsed ? '' : 'gap-2.5'}`}>
@@ -898,7 +1072,9 @@ export const Navigation: React.FC<{
                         <DisplayName name={user.displayName} title={user.cosmetics?.title} nameColor={user.cosmetics?.nameColor} />
                       </p>
                       <p className="text-xs text-[var(--color-brand-primary)] font-semibold truncate">
-                        Level {currentLevel} · {currentPoints.toLocaleString()} XP
+                        {explorer && currentLevel !== null
+                          ? `Level ${currentLevel} · ${explorer.xp.toLocaleString()} XP`
+                          : `${currentPoints.toLocaleString()} mJDQ`}
                       </p>
                     </div>
                   )}
@@ -906,20 +1082,20 @@ export const Navigation: React.FC<{
                     <ChevronRight className="w-4 h-4 shrink-0 text-[var(--color-text-muted)] group-hover:text-[var(--color-brand-primary)] transition" aria-hidden="true" />
                   )}
                 </div>
-                {!isDesktopDrawerCollapsed && (
+                {!isDesktopDrawerCollapsed && explorer && currentLevel !== null && (
                   <>
                     <div
                       className="mt-2 h-1.5 rounded-full bg-[var(--color-bg-subtle)] overflow-hidden"
                       role="progressbar"
                       aria-label={`Progress to level ${currentLevel + 1}`}
                       aria-valuemin={0}
-                      aria-valuemax={50}
-                      aria-valuenow={currentPoints % 50}
+                      aria-valuemax={xpTierSpan}
+                      aria-valuenow={xpInTier}
                     >
-                      <div className="h-full rounded-full bg-[var(--color-brand-accent)] transition-[width] duration-500" style={{ width: `${((currentPoints % 50) / 50) * 100}%` }} />
+                      <div className="h-full rounded-full bg-[var(--color-brand-accent)] transition-[width] duration-500" style={{ width: `${xpPercent}%` }} />
                     </div>
                     <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
-                      {50 - (currentPoints % 50)} XP to Level {currentLevel + 1}
+                      {xpToNext.toLocaleString()} XP to Level {currentLevel + 1}
                     </p>
                   </>
                 )}
@@ -1072,10 +1248,10 @@ export const Navigation: React.FC<{
                   </Link>
                   <div className="mt-2.5 pt-2 border-t border-[var(--color-border-default)]/60 flex items-center justify-between text-xs">
                     <span className="font-bold text-[var(--color-brand-primary)]">
-                      Level {currentLevel}
+                      {currentLevel !== null ? `Level ${currentLevel}` : 'Traveler'}
                     </span>
                     <span className="font-extrabold text-[var(--color-brand-brown)]">
-                      {currentPoints.toLocaleString()} XP
+                      {explorer ? `${explorer.xp.toLocaleString()} XP` : `${currentPoints.toLocaleString()} mJDQ`}
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">

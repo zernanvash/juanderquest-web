@@ -3,32 +3,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Download, X, Sparkles, Smartphone, ChevronRight } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/api';
 
 const BANNER_DISMISSED_KEY = 'jdq_mobile_banner_dismissed_v1';
+const VERSION_CACHE_KEY = 'jdq_app_version_cache_v1';
 
 export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isDismissed, setIsDismissed] = useState(true); // Default dismissed to avoid layout flash before hydration
+  const [isDismissed, setIsDismissed] = useState(true);
   const [isAndroid, setIsAndroid] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
-  const [versionInfo, setVersionInfo] = useState<{
-    versionName: string;
-    downloadUrl: string;
-  }>({
-    versionName: 'alpha-latest',
-    downloadUrl: '/download',
-  });
+  const [versionName, setVersionName] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check dismissal preference safely
     try {
       const dismissed = localStorage.getItem(BANNER_DISMISSED_KEY);
       if (!dismissed) {
         setIsDismissed(false);
       }
     } catch {
-      // Storage unavailable / private mode
       setIsDismissed(false);
     }
 
@@ -38,15 +31,29 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsAndroid(android);
     setIsIOS(ios);
 
-    // Fetch dynamic version if available
+    if (!android && !ios) return;
+
+    try {
+      const cached = sessionStorage.getItem(VERSION_CACHE_KEY);
+      if (cached) {
+        setVersionName(cached);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     fetch(`${API_BASE_URL}/app/version`)
       .then((res) => res.json())
       .then((res) => {
-        if (res.success && res.data) {
-          setVersionInfo({
-            versionName: res.data.versionName || 'alpha-latest',
-            downloadUrl: '/download',
-          });
+        if (res?.success && res?.data?.versionName) {
+          const clean = `v${String(res.data.versionName).replace(/^v/i, '')}`;
+          setVersionName(clean);
+          try {
+            sessionStorage.setItem(VERSION_CACHE_KEY, clean);
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {});
@@ -62,8 +69,6 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const pathname = usePathname();
-
-  // Show banner only on mobile devices if not dismissed, and not on the download page itself.
   const showBanner = !isDismissed && (isAndroid || isIOS) && pathname !== '/download';
 
   return (
@@ -72,7 +77,7 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
         <aside
           role="region"
           aria-label="JuanDerQuest mobile app notice"
-          className="relative z-30 bg-[#2D6A4F] text-white px-3 sm:px-4 py-2 text-xs flex items-center justify-between gap-2 shadow-xs border-b border-[#1B4332] animate-in fade-in duration-200"
+          className="relative z-30 bg-[#2D6A4F] text-white px-3 sm:px-4 py-2 text-xs flex items-center justify-between gap-2 shadow-xs border-b border-[#1B4332]"
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-7 h-7 rounded-lg bg-white/15 p-1 shrink-0 flex items-center justify-center">
@@ -86,17 +91,19 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-white text-[11px] sm:text-xs truncate">
-                  JuanDerQuest Mobile
+                <span className="font-extrabold text-white text-xs truncate">
+                  JuanDerQuest App
                 </span>
-                <span className="bg-[#FFB703] text-[#582F0E] text-[9px] font-black px-1.5 py-0.2 rounded-full shrink-0">
-                  {versionInfo.versionName}
-                </span>
+                {versionName && (
+                  <span className="bg-[#FFB703] text-[#582F0E] text-[11px] font-black px-1.5 py-0.5 rounded-full shrink-0 leading-none">
+                    {versionName}
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] sm:text-[11px] text-[#D8F3DC] truncate">
+              <p className="text-[11px] text-[#D8F3DC] truncate">
                 {isAndroid
-                  ? 'Get the native Android app for AR & GPS quests'
-                  : 'Web browsing mode active • iOS app coming soon'}
+                  ? 'Use the Android app for AR & live GPS navigation'
+                  : 'Full web app active · iOS app coming later'}
               </p>
             </div>
           </div>
@@ -104,11 +111,11 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
           <div className="flex items-center gap-1.5 shrink-0">
             {isAndroid ? (
               <a
-                href={versionInfo.downloadUrl}
-                className="inline-flex items-center gap-1 bg-[#FFB703] hover:bg-[#F59E0B] text-[#582F0E] font-black text-[11px] px-2.5 py-1.5 rounded-lg shadow-2xs transition active:scale-95 shrink-0"
+                href="/download"
+                className="inline-flex items-center gap-1 bg-[#FFB703] hover:bg-[#F59E0B] text-[#582F0E] font-black text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition active:scale-95 shrink-0"
               >
-                <Download className="w-3 h-3" />
-                <span>Get APK</span>
+                <Download className="w-3.5 h-3.5" />
+                <span>Get App</span>
               </a>
             ) : null}
 
@@ -116,15 +123,14 @@ export const MobileGuard: React.FC<{ children: React.ReactNode }> = ({ children 
               type="button"
               onClick={handleDismiss}
               aria-label="Dismiss app banner"
-              className="p-1 rounded-md text-[#D8F3DC] hover:text-white hover:bg-white/10 transition"
+              className="p-1.5 rounded-md text-[#D8F3DC] hover:text-white hover:bg-white/10 transition cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </aside>
       )}
 
-      {/* Main page content is ALWAYS rendered */}
       {children}
     </>
   );

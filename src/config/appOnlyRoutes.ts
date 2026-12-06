@@ -1,7 +1,7 @@
-// Owner 2026-11-16 (QA audit U9): the web is the front door, the Android app is
-// the full product. Pages for these features send visitors to /download, which
-// names the feature and says it is in the app. Merchant pages stay on the web
-// until the merchant workspace ships in the app.
+// Plan 129 WP-2: full-parity web app ("facebook.com to the mobile app").
+// Every traveler and merchant route now runs natively on the web instead of
+// bouncing visitors to /download. Keep APP_ONLY_FEATURES / appOnlyLabel only so
+// old bookmarked `/download?feature=...` URLs still show a friendly label.
 
 export const APP_ONLY_FEATURES = {
   home: { label: 'Your traveler home', paths: ['/dashboard'] },
@@ -21,27 +21,26 @@ export const APP_ONLY_FEATURES = {
 
 export type AppOnlyFeature = keyof typeof APP_ONLY_FEATURES;
 
-const SPOT_QUEST_BUILDER = /^\/spots\/[^/]+\/quests\/new\/?$/;
-
-/** Which app-only feature a path belongs to, or null for a front-door page. */
-export function appOnlyFeatureFor(pathname: string): AppOnlyFeature | null {
-  if (SPOT_QUEST_BUILDER.test(pathname)) return 'contribute';
-  for (const [key, feature] of Object.entries(APP_ONLY_FEATURES)) {
-    if (feature.paths.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return key as AppOnlyFeature;
-  }
+/** Plan 129 WP-2: no web pages are gated to /download anymore. */
+export function appOnlyFeatureFor(_pathname: string): AppOnlyFeature | null {
+  void _pathname;
   return null;
 }
 
-/** The label for a ?feature= value, or null when it is not one of ours. */
+/** The label for a legacy ?feature= value on /download, or null if unknown. */
 export function appOnlyLabel(value: string | null): string | null {
-  return value && Object.prototype.hasOwnProperty.call(APP_ONLY_FEATURES, value) ? APP_ONLY_FEATURES[value as AppOnlyFeature].label : null;
+  return value && Object.prototype.hasOwnProperty.call(APP_ONLY_FEATURES, value)
+    ? APP_ONLY_FEATURES[value as AppOnlyFeature].label
+    : null;
 }
 
-/** next.config redirects: temporary, so a page can come back to the web later. */
+/** Canonical alias redirects mounted in next.config.ts (zero /download traps). */
 export function appOnlyRedirects() {
-  const redirects = Object.entries(APP_ONLY_FEATURES).flatMap(([key, feature]) =>
-    feature.paths.map((p) => ({ source: `${p}/:path*`, destination: `/download?feature=${key}`, permanent: false })),
-  );
-  redirects.push({ source: '/spots/:slug/quests/new', destination: '/download?feature=contribute', permanent: false });
-  return redirects;
+  return [
+    { source: '/leaderboard', destination: '/plaza', permanent: true },
+    { source: '/spots/new', destination: '/map/add-spot', permanent: true },
+    { source: '/community-choice/leaderboard', destination: '/choice', permanent: true },
+    { source: '/users/:id', destination: '/profile/:id', permanent: true },
+    { source: '/quests/campaigns/:id', destination: '/campaigns/:id', permanent: true },
+  ];
 }

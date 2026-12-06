@@ -77,6 +77,14 @@ export const buildProposalVotePayload = (choice: ProposalVoteChoice) => ({
 
 // ---- Normalized models (backend returns snake_case; pages consume camelCase) ----
 
+export interface ExplorerLevelModel {
+  level: number;
+  title: string;
+  xp: number;
+  nextLevelXp: number;
+  currentTierBaseXp: number;
+}
+
 export interface UserModel {
   id: string;
   seedId: string;
@@ -89,6 +97,8 @@ export interface UserModel {
   // Plan 67: null until the traveler links a blockchain wallet (needed only for shop purchases).
   walletAddress?: string | null;
   cosmetics?: CosmeticRenderData;
+  explorer?: ExplorerLevelModel | null;
+  homeMunicipality?: string | null;
 }
 
 export type CosmeticRenderItem = { id:string; kind:string; asset:Record<string,unknown>; seed?:number } | null;
@@ -455,9 +465,26 @@ type BackendUser = {
   handle?: string | null;
   wallet_address?: string | null;
   cosmetics?: CosmeticRenderData;
+  home_municipality?: string | null;
+  explorer?: {
+    level: number;
+    title: string;
+    xp: number;
+    next_level_xp: number;
+    current_tier_base_xp: number;
+  } | null;
 };
 
 export function normalizeUser(raw: BackendUser): UserModel {
+  const explorer = raw.explorer
+    ? {
+        level: Number(raw.explorer.level) || 1,
+        title: String(raw.explorer.title || 'Explorer'),
+        xp: Number(raw.explorer.xp) || 0,
+        nextLevelXp: Number(raw.explorer.next_level_xp) || 100,
+        currentTierBaseXp: Number(raw.explorer.current_tier_base_xp) || 0,
+      }
+    : null;
   return {
     id: raw.id,
     seedId: raw.seed_id,
@@ -469,6 +496,8 @@ export function normalizeUser(raw: BackendUser): UserModel {
     handle: raw.handle || null,
     walletAddress: raw.wallet_address ?? null,
     cosmetics: raw.cosmetics,
+    explorer,
+    homeMunicipality: raw.home_municipality ?? null,
   };
 }
 

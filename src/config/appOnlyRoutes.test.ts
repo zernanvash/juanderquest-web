@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { appOnlyFeatureFor, appOnlyLabel, appOnlyRedirects } from './appOnlyRoutes';
 
-describe('app-only routes (web front door)', () => {
-  it('keeps the front-door pages and merchant pages on the web', () => {
+describe('appOnlyRoutes (Plan 129 WP-2 full-parity web)', () => {
+  it('keeps all traveler and merchant routes open on the web', () => {
     for (const path of [
       '/',
+      '/dashboard',
       '/download',
       '/explore',
       '/spots/hundred-islands',
       '/map',
+      '/map/add-spot',
+      '/quests',
+      '/quests/q-1/edit',
+      '/trails',
+      '/choice/c-1/candidates/x',
+      '/plaza',
+      '/shop',
+      '/profile',
+      '/settings/wallet',
       '/login',
       '/about',
       '/privacy',
@@ -20,32 +30,17 @@ describe('app-only routes (web front door)', () => {
     }
   });
 
-  it('sends app features to the download page, including nested pages', () => {
-    expect(appOnlyFeatureFor('/quests')).toBe('quests');
-    expect(appOnlyFeatureFor('/quests/q-1/edit')).toBe('quests');
-    expect(appOnlyFeatureFor('/choice/c-1/candidates/x')).toBe('choice');
-    expect(appOnlyFeatureFor('/map/add-spot')).toBe('contribute');
-    expect(appOnlyFeatureFor('/spots/hundred-islands/quests/new')).toBe('contribute');
-    expect(appOnlyFeatureFor('/settings/wallet')).toBe('settings');
-    expect(appOnlyFeatureFor('/questsx')).toBeNull();
-  });
-
-  it('only names features it knows', () => {
+  it('still resolves legacy ?feature= labels safely', () => {
     expect(appOnlyLabel('quests')).toBe('Quests');
     expect(appOnlyLabel('<script>')).toBeNull();
     expect(appOnlyLabel('toString')).toBeNull();
     expect(appOnlyLabel(null)).toBeNull();
   });
 
-  it('builds temporary redirects to /download with the feature key', () => {
+  it('returns only canonical alias redirects with no /download traps', () => {
     const redirects = appOnlyRedirects();
-    expect(redirects).toContainEqual({ source: '/quests/:path*', destination: '/download?feature=quests', permanent: false });
-    expect(redirects).toContainEqual({
-      source: '/spots/:slug/quests/new',
-      destination: '/download?feature=contribute',
-      permanent: false,
-    });
-    expect(redirects.every((r) => r.permanent === false)).toBe(true);
-    expect(redirects.some((r) => r.source.startsWith('/merchant') || r.source.startsWith('/explore'))).toBe(false);
+    expect(redirects).toContainEqual({ source: '/leaderboard', destination: '/plaza', permanent: true });
+    expect(redirects).toContainEqual({ source: '/spots/new', destination: '/map/add-spot', permanent: true });
+    expect(redirects.some((r) => r.destination.startsWith('/download'))).toBe(false);
   });
 });

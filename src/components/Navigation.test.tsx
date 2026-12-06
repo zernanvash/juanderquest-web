@@ -72,11 +72,11 @@ describe('Navigation Red Notification Indicators', () => {
     expect(notificationsApi.markNotificationRead).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000001');
   });
 
-  it('does not render any global search bar, input, button, or shortcut trigger', () => {
+  it('renders the global omnibox search bar and no App-only trap badges (Plan 129 WP-2)', () => {
     render(<Navigation><div>Content</div></Navigation>);
-    expect(screen.queryByPlaceholderText(/search/i)).toBeNull();
-    expect(screen.queryByLabelText(/search/i)).toBeNull();
-    expect(screen.queryByRole('search')).toBeNull();
+    expect(screen.getByRole('search')).toBeTruthy();
+    expect(screen.getByPlaceholderText(/search spots, quests, people/i)).toBeTruthy();
+    expect(screen.queryByText('App')).toBeNull();
   });
 
   // Plan 126a: no hardcoded notifications or "news" dots. A menu dot appears only for a real unread

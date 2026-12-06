@@ -234,6 +234,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [wallet]);
 
   useEffect(() => {
+    if (!user?.id || !user.explorer?.level || typeof window === 'undefined') return;
+    const key = `jdq_last_explorer_level_${user.id}`;
+    try {
+      const stored = localStorage.getItem(key);
+      const currentLevel = user.explorer.level;
+      if (stored !== null) {
+        const previousLevel = Number(stored);
+        if (Number.isFinite(previousLevel) && currentLevel > previousLevel) {
+          window.dispatchEvent(
+            new CustomEvent('jdq:level-up', {
+              detail: {
+                level: currentLevel,
+                title: user.explorer.title,
+              },
+            }),
+          );
+        }
+      }
+      localStorage.setItem(key, String(currentLevel));
+    } catch {
+      // Ignore storage failures in private browsing.
+    }
+  }, [user?.id, user?.explorer?.level, user?.explorer?.title]);
+
+  useEffect(() => {
     if (!token) return;
     refreshWallet();
 
@@ -242,14 +267,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshProfile();
     };
 
+    const handleRealtimeEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      if (!detail?.type) return;
+      if (detail.type === 'points' || detail.type === 'submission' || detail.type === 'funding') {
+        void refreshWallet();
+        void refreshProfile();
+      }
+    };
+
+    // Plan 129 WP-2: 60s visibility-aware fallback only when WebSocket is disconnected.
     const interval = setInterval(() => {
-      refreshWallet();
-    }, 12000);
+      if (document.visibilityState === 'visible' && !window.__jdqWsConnected) {
+        void refreshWallet();
+      }
+    }, 60_000);
 
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('jdq:realtime-event', handleRealtimeEvent);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('jdq:realtime-event', handleRealtimeEvent);
     };
   }, [token]);
 

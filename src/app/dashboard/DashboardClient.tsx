@@ -243,10 +243,20 @@ export function DashboardClient() {
     };
   }, [user]);
 
-  // Gamification Level calculations
+  // Plan 129 WP-2: lifetime XP Explorer level from GET /auth/me (falls back to level 1 if missing).
   const totalPoints = (user?.points || 0) + bonusXp;
-  const explorerLevel = Math.max(1, Math.floor(totalPoints / 50) + 1);
-  const currentLevelProgress = Math.min(100, Math.round(((totalPoints % 50) / 50) * 100));
+  const explorer = user?.explorer ?? null;
+  const explorerLevel = explorer?.level ?? 1;
+  const currentLevelProgress = explorer
+    ? Math.min(
+        100,
+        Math.round(
+          (Math.max(0, explorer.xp - explorer.currentTierBaseXp) /
+            Math.max(1, explorer.nextLevelXp - explorer.currentTierBaseXp)) *
+            100,
+        ),
+      )
+    : 0;
   const streakCount = engagement?.streak?.current ?? 1;
   const verifiedVisitsCount = engagement?.impact?.verified_visits ?? 0;
   const municipalitiesExplored = engagement?.impact?.municipalities ?? 1;
