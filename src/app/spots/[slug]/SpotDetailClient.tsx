@@ -39,8 +39,8 @@ import { MiniMapPreview } from '@/components/MiniMapPreview';
 import { PixelHeart } from '@/components/PixelIcons';
 import { SpotCommentSection } from '@/components/SpotCommentSection';
 import { useSavedLibrary } from '@/lib/saved-library';
-import { DestinationBadgeList, UserNametag } from '@/components/Badges';
-import { getSampleDestinationBadges, SAMPLE_USER_BADGES, getActiveNametagBadges } from '@/lib/badges';
+import { UserNametag } from '@/components/Badges';
+import { getActiveNametagBadges } from '@/lib/badges';
 import { SpotPresenceController, SpotPresenceState, SPOT_CHROME_IDLE_MS } from '@/lib/spot-ui-presence';
 import { SpotGestureHandler } from '@/lib/spot-ui-gestures';
 import { getAvailableChapters, scrollToChapter } from '@/lib/spot-ui-chapters';
@@ -49,17 +49,12 @@ import SignInSheet from '@/components/SignInSheet';
 import { MissionPill } from '@/components/MissionPill';
 import { useMissionHighlight } from '@/lib/mission-guidance';
 
-function getAuthorBadges(spotId: string, authorName: string, currentUser?: { displayName?: string }) {
+function getAuthorBadges(authorName: string, currentUser?: { displayName?: string }) {
+  // Plan 126e: only the signed-in user's own equipped badges; never invent badges for other authors.
   if (currentUser?.displayName && authorName.toLowerCase() === currentUser.displayName.toLowerCase()) {
     return getActiveNametagBadges();
   }
-  let hash = 0;
-  for (let i = 0; i < authorName.length; i++) {
-    hash = (hash << 5) - hash + authorName.charCodeAt(i);
-    hash |= 0;
-  }
-  const idx = Math.abs(hash) % SAMPLE_USER_BADGES.length;
-  return [SAMPLE_USER_BADGES[idx]];
+  return [];
 }
 
 interface SpotDetailClientProps {
@@ -866,12 +861,6 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                   </div>
                 </div>
 
-                <DestinationBadgeList
-                  badges={getSampleDestinationBadges(spot.id, spot.category)}
-                  maxDisplay={5}
-                  size="sm"
-                />
-
                 {/* Truthful place context and real attribution */}
                 <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#526056]">
                   <span className="flex items-center gap-1 font-semibold text-[#1B4332]">
@@ -893,7 +882,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       <span>Shared by</span>
                       <UserNametag
                         displayName={spot.sourceName}
-                        badges={getAuthorBadges(spot.id, spot.sourceName, user ?? undefined)}
+                        badges={getAuthorBadges(spot.sourceName, user ?? undefined)}
                         size="sm"
                       />
                     </span>

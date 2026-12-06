@@ -37,9 +37,8 @@ import { DestinationMedia } from '@/components/DestinationMedia';
 import { SpotReportModal } from '@/components/SpotReportModal';
 import { PixelHeart } from '@/components/PixelIcons';
 import { getLocalLikedSpots, toggleSpotLike } from '@/lib/api';
-import { DestinationBadgeList, UserNametag, UserBadgesRow } from '@/components/Badges';
+import { UserNametag, UserBadgesRow } from '@/components/Badges';
 import {
-  getSampleDestinationBadges,
   getActiveNametagBadges,
 } from '@/lib/badges';
 
@@ -642,15 +641,6 @@ export default function ExplorePage() {
                           </button>
                         </div>
 
-                        {/* Destination Badges on the bottom, right aligned */}
-                        <div className="flex items-center">
-                          <DestinationBadgeList
-                            badges={getSampleDestinationBadges(spot.id, spot.category)}
-                            maxDisplay={3}
-                            size="sm"
-                            iconOnly={true}
-                          />
-                        </div>
                       </div>
                     </article>
                     </React.Fragment>
