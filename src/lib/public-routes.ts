@@ -21,9 +21,16 @@ const EXACT_PUBLIC_PATHS = new Set([
   // Plan 67: anyone may browse the shop; purchases ask for sign-in and a wallet.
   '/shop',
   '/trail',
+  '/trails',
+  '/quizzes',
+  '/merchants',
+  '/almanac',
+  '/laro',
+  '/arcade',
   '/about',
   '/search',
   '/login',
+  '/forgot-password',
   '/download',
   // Owner 2026-11-19: anyone can report a bug, signed in or not.
   '/report-bug',
@@ -32,6 +39,16 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/terms',
   '/thank-you',
 ]);
+
+const PUBLIC_PREFIXES = [
+  '/suki/',
+  '/choice/',
+  '/trails/',
+  '/campaigns/',
+  '/quizzes/',
+  '/quiz/',
+  '/merchants/',
+];
 
 const PROTECTED_EXACT_OR_PREFIXES = [
   '/quests/create',
@@ -63,12 +80,18 @@ export function isPublicPage(pathname: string | null | undefined): boolean {
     return true;
   }
 
-  // /quests/:id is public, except /quests/:id/play, /quests/:id/edit, or /quests/create
+  // /quests/:id is public, except /quests/:id/play, /quests/:id/edit, /quests/:id/qr-sheet, or /quests/create
   if (normalized.startsWith('/quests/')) {
-    if (/^\/quests\/[^/]+\/(play|edit)(\/|$)/.test(normalized)) {
+    if (/^\/quests\/[^/]+\/(play|edit|qr-sheet)(\/|$)/.test(normalized)) {
       return false;
     }
     return true;
+  }
+
+  for (const prefix of PUBLIC_PREFIXES) {
+    if (normalized.startsWith(prefix)) {
+      return true;
+    }
   }
 
   // Public traveler profiles (/users/:handle or /profile/:handle, but not bare /profile)

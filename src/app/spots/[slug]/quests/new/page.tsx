@@ -1,23 +1,57 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, notFound } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useRequireAuth } from '@/lib/auth';
 import { QuestBuilder } from '@/components/quest-builder/QuestBuilder';
 
-interface Props {
-  params: Promise<{ slug: string }>;
-}
+export default function NewQuestPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug;
+  const { isReady } = useRequireAuth();
 
-export default async function NewQuestPage({ params }: Props) {
-  const { slug } = await params;
+  const [spot, setSpot] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
 
-  let spot: any = null;
-  try {
-    const res = await api.get(`/spots/${slug}`);
-    spot = res.data?.data;
-  } catch (err) {
-    notFound();
+  useEffect(() => {
+    if (!isReady || !slug) return;
+    let active = true;
+    setLoading(true);
+    setMissing(false);
+
+    api
+      .get(`/spots/${encodeURIComponent(slug)}`)
+      .then((res) => {
+        const data = res.data?.data;
+        if (!data) {
+          if (active) setMissing(true);
+          return;
+        }
+        if (active) setSpot(data);
+      })
+      .catch(() => {
+        if (active) setMissing(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isReady, slug]);
+
+  if (missing) notFound();
+
+  if (!isReady || loading || !spot) {
+    return (
+      <main id="main-content" className="grid min-h-screen place-items-center bg-[#FAF9F5] p-6 text-sm text-[#514532]">
+        Loading quest builder…
+      </main>
+    );
   }
-
-  if (!spot) notFound();
 
   return (
     <div className="min-h-screen bg-[#FAF9F5]">

@@ -28,13 +28,16 @@ export function useRankedFeed(identity: string) {
 
   const isSignedIn = Boolean(identity && identity !== 'guest');
   const isSignedInRef = useRef(isSignedIn);
-  isSignedInRef.current = isSignedIn;
+  useEffect(() => {
+    isSignedInRef.current = isSignedIn;
+  }, [isSignedIn]);
 
   // Impression batcher state (signed-in users only)
   const queuedIdsRef = useRef<Set<string>>(new Set());
   const reportedIdsRef = useRef<Set<string>>(new Set());
   const dwellTimersRef = useRef<Map<string, number>>(new Map());
   const flushTimerRef = useRef<number | null>(null);
+  const flushImpressionsRef = useRef<() => void>(() => {});
   const observerRef = useRef<IntersectionObserver | null>(null);
   const observedElsRef = useRef<Map<string, HTMLElement>>(new Map());
   const refCallbacksRef = useRef<Map<string, (el: HTMLElement | null) => void>>(new Map());
@@ -61,10 +64,14 @@ export function useRankedFeed(identity: string) {
     if (queued.size > 0 && typeof window !== 'undefined') {
       flushTimerRef.current = window.setTimeout(() => {
         flushTimerRef.current = null;
-        flushImpressions();
+        flushImpressionsRef.current();
       }, IMPRESSION_FLUSH_MS);
     }
   }, []);
+
+  useEffect(() => {
+    flushImpressionsRef.current = flushImpressions;
+  }, [flushImpressions]);
 
   const enqueueImpression = useCallback(
     (spotId: string) => {

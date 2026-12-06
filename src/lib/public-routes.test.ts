@@ -11,10 +11,25 @@ describe('isPublicPage', () => {
     expect(isPublicPage('/plaza')).toBe(true);
     expect(isPublicPage('/leaderboard')).toBe(true);
     expect(isPublicPage('/choice')).toBe(true);
+    expect(isPublicPage('/choice/weekly-1')).toBe(true);
+    expect(isPublicPage('/choice/weekly-1/candidates/cand-2')).toBe(true);
+    expect(isPublicPage('/suki/prog-1')).toBe(true);
+    expect(isPublicPage('/suki/prog-1/points')).toBe(true);
     expect(isPublicPage('/trail')).toBe(true);
+    expect(isPublicPage('/trails')).toBe(true);
+    expect(isPublicPage('/trails/trail-1')).toBe(true);
+    expect(isPublicPage('/campaigns/camp-1')).toBe(true);
+    expect(isPublicPage('/quizzes')).toBe(true);
+    expect(isPublicPage('/quizzes/quiz-1')).toBe(true);
+    expect(isPublicPage('/merchants')).toBe(true);
+    expect(isPublicPage('/merchants/m-1')).toBe(true);
+    expect(isPublicPage('/almanac')).toBe(true);
+    expect(isPublicPage('/laro')).toBe(true);
+    expect(isPublicPage('/arcade')).toBe(true);
     expect(isPublicPage('/about')).toBe(true);
     expect(isPublicPage('/search')).toBe(true);
     expect(isPublicPage('/login')).toBe(true);
+    expect(isPublicPage('/forgot-password')).toBe(true);
     expect(isPublicPage('/download')).toBe(true);
     expect(isPublicPage('/affiliate')).toBe(true);
     expect(isPublicPage('/privacy')).toBe(true);
@@ -33,6 +48,10 @@ describe('isPublicPage', () => {
   it('keeps creation, active quest play, self profile, and account routes protected', () => {
     expect(isPublicPage('/quests/create')).toBe(false);
     expect(isPublicPage('/quests/hundred-islands-clean-shore-quest/play')).toBe(false);
+    expect(isPublicPage('/quests/hundred-islands-clean-shore-quest/edit')).toBe(false);
+    expect(isPublicPage('/quests/hundred-islands-clean-shore-quest/qr-sheet')).toBe(false);
+    expect(isPublicPage('/merchant')).toBe(false);
+    expect(isPublicPage('/merchant/funding')).toBe(false);
     expect(isPublicPage('/profile')).toBe(false);
     expect(isPublicPage('/settings')).toBe(false);
     // Plan 67: the shop is browsable; purchases ask for sign-in and a wallet instead.

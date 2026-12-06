@@ -1,30 +1,70 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, notFound } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useRequireAuth } from '@/lib/auth';
 import { QuestBuilder } from '@/components/quest-builder/QuestBuilder';
 
-interface Props {
-  params: Promise<{ id: string }>;
-}
+export default function EditQuestPage() {
+  const params = useParams<{ id: string }>();
+  const id = params?.id;
+  const { isReady } = useRequireAuth();
 
-export default async function EditQuestPage({ params }: Props) {
-  const { id } = await params;
+  const [quest, setQuest] = useState<any>(null);
+  const [spot, setSpot] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
 
-  let quest: any = null;
-  let spot: any = null;
+  useEffect(() => {
+    if (!isReady || !id) return;
+    let active = true;
+    setLoading(true);
+    setMissing(false);
 
-  try {
-    const questRes = await api.get(`/quests/${id}/edit`);
-    quest = questRes.data?.data;
+    api
+      .get(`/quests/${encodeURIComponent(id)}/edit`)
+      .then(async (questRes) => {
+        const loadedQuest = questRes.data?.data;
+        if (!loadedQuest) {
+          if (active) setMissing(true);
+          return;
+        }
+        let loadedSpot: any = null;
+        if (loadedQuest.spot_id) {
+          try {
+            const spotRes = await api.get(`/spots/${encodeURIComponent(loadedQuest.spot_id)}`);
+            loadedSpot = spotRes.data?.data ?? null;
+          } catch {
+            // Destination metadata falls back to quest fields if spot lookup fails.
+          }
+        }
+        if (active) {
+          setQuest(loadedQuest);
+          setSpot(loadedSpot);
+        }
+      })
+      .catch(() => {
+        if (active) setMissing(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    if (quest?.spot_id) {
-      const spotRes = await api.get(`/spots/${quest.spot_id}`);
-      spot = spotRes.data?.data;
-    }
-  } catch (err) {
-    notFound();
+    return () => {
+      active = false;
+    };
+  }, [isReady, id]);
+
+  if (missing) notFound();
+
+  if (!isReady || loading || !quest) {
+    return (
+      <main id="main-content" className="grid min-h-screen place-items-center bg-[#FAF9F5] p-6 text-sm text-[#514532]">
+        Loading quest editor…
+      </main>
+    );
   }
-
-  if (!quest) notFound();
 
   return (
     <div className="min-h-screen bg-[#FAF9F5]">

@@ -3,7 +3,6 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import { appOnlyRedirects } from "./src/config/appOnlyRoutes";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const latestAndroidApk = "https://github.com/zernanvash/juanderquest-mobile/releases/latest/download/juanderquest-latest.apk";
 const localApiPort = process.env.NODE_ENV === "production" ? 4000 : 4100;
 
 const rawDistDir = process.env.NEXT_DIST_DIR?.trim();
@@ -76,6 +75,12 @@ const nextConfig: NextConfig = {
   basePath,
   ...(distDir ? { distDir } : {}),
   ...(disableDevIndicators ? { devIndicators: false } : {}),
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "media.juanderquest.app" },
+      { protocol: "https", hostname: "api.juanderquest.app" },
+    ],
+  },
   async redirects() {
     return [
       ...appOnlyRedirects(),
