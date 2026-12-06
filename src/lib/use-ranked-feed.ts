@@ -16,6 +16,7 @@ export interface RankedFeedInitialData {
   initialSpots?: SpotModel[];
   initialCursor?: string | null;
   initialHasMore?: boolean;
+  initialRefreshSeed?: string | null;
 }
 
 export function useRankedFeed(identity: string, initial?: RankedFeedInitialData) {
@@ -29,7 +30,7 @@ export function useRankedFeed(identity: string, initial?: RankedFeedInitialData)
   const cursor = useRef<string | null>(initial?.initialCursor ?? null);
   const pending = useRef<AbortController | null>(null);
   const generation = useRef(0);
-  const refreshSeedRef = useRef<string>(makeRefreshSeed());
+  const refreshSeedRef = useRef<string>(initial?.initialRefreshSeed || makeRefreshSeed());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const skippedInitialFetchRef = useRef(false);

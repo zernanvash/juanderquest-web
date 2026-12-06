@@ -115,4 +115,43 @@ describe('Plan 123b: useRankedFeed impressions + refresh_seed', () => {
 
     expect(api.post).not.toHaveBeenCalled();
   });
+
+  it('sends the server refresh_seed and cursor on the first loadMore when initialized with SSR data', async () => {
+    const initialSpot = {
+      id: 'spot-ssr-1',
+      slug: 'spot-ssr-1',
+      name: 'SSR Spot 1',
+      description: 'Desc',
+      category: 'nature_outdoors',
+      municipality: 'Bolinao',
+      gpsLat: 16.0,
+      gpsLng: 120.0,
+      imageUrl: '',
+      photos: [],
+      crowdLevel: 'quiet' as const,
+    };
+
+    const { result } = renderHook(() =>
+      useRankedFeed('guest', {
+        initialSpots: [initialSpot as never],
+        initialCursor: 'ssr-cursor-1',
+        initialHasMore: true,
+        initialRefreshSeed: 'rs_ssr_seed_42',
+      }),
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(api.get).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.handleLoadMore();
+    });
+
+    expect(api.get).toHaveBeenCalledTimes(1);
+    const params = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].params;
+    expect(params.cursor).toBe('ssr-cursor-1');
+    expect(params.refresh_seed).toBe('rs_ssr_seed_42');
+  });
 });

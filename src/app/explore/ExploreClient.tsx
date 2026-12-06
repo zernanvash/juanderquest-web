@@ -60,6 +60,7 @@ export interface ExploreClientProps {
   initialSpots?: SpotModel[];
   initialCursor?: string | null;
   initialHasMore?: boolean;
+  initialRefreshSeed?: string | null;
   initialSpotlight?: JuanChoiceSpotlight | null;
 }
 
@@ -67,12 +68,13 @@ export function ExploreClient({
   initialSpots = [],
   initialCursor = null,
   initialHasMore = true,
+  initialRefreshSeed = null,
   initialSpotlight = null,
 }: ExploreClientProps) {
   const { user } = useAuth();
   const { spots, loading, loadingMore, error, hasMore, expired, sentinelRef, feedRef, observeCard, loadSpots, handleLoadMore } = useRankedFeed(
     user?.id || 'guest',
-    { initialSpots, initialCursor, initialHasMore },
+    { initialSpots, initialCursor, initialHasMore, initialRefreshSeed },
   );
   const [likes, setLikes] = useState<Record<string, { isLiked: boolean }>>({});
   const [reportingSpot, setReportingSpot] = useState<{ id: string; name: string } | null>(null);
