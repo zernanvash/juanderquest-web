@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { appOnlyRedirects } from "./src/config/appOnlyRoutes";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -107,4 +108,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Plan 128.3: Sentry build integration. Source maps upload only when SENTRY_AUTH_TOKEN is set.
+export default withSentryConfig(nextConfig, {
+  org: "juanderquest",
+  project: "jdq-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+});
