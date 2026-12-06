@@ -391,7 +391,7 @@ function NavigateContent() {
                     <span className="text-xs font-black text-[#2D6A4F]">{isStraightLineFallback(route) ? `≈ ${route.summary.distanceKm} km straight-line` : route.summary.durationFormatted}</span>
                     {!isStraightLineFallback(route) && <span className="text-[10px] text-stone-500 font-bold">({route.summary.distanceKm} km)</span>}
                   </div>
-                  <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                  <p className="text-[10px] text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                     To {destination.name}
                   </p>
                 </div>
@@ -416,7 +416,7 @@ function NavigateContent() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-black text-[#582F0E] truncate">Navigating to {destination.name}</p>
-                <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                <p className="text-[10px] text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                   {loadingRoute ? 'Calculating route...' : 'Tap to adjust route options'}
                 </p>
               </div>
@@ -430,7 +430,7 @@ function NavigateContent() {
             {/* Destination Quick Selector */}
             {allSpots.length > 0 && (
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-[#837560] block">Destination</label>
+                <label className="text-[11px] font-bold text-[var(--color-text-muted)] block">Destination</label>
                 <div className="relative flex items-center">
                   <MapPin className="w-4 h-4 text-[#2D6A4F] absolute left-3 pointer-events-none" />
                   <select
@@ -460,7 +460,7 @@ function NavigateContent() {
 
             {/* Travel Mode Selector */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#837560] block">Travel Costing Mode</label>
+              <label className="text-[11px] font-bold text-[var(--color-text-muted)] block">Travel Costing Mode</label>
               <div className="grid grid-cols-4 gap-1.5 bg-[#FAF9F5] p-1 rounded-2xl border border-[#E3DFD5]">
                 {[
                   { id: 'auto', label: 'Driving', icon: Car },
@@ -498,7 +498,7 @@ function NavigateContent() {
                 </div>
                 <div>
                   <span className="text-xs font-black text-[#582F0E] block leading-tight">Anti-Crowd Diversion</span>
-                  <span className="text-[10px] text-[#837560] font-semibold block">
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-semibold block">
                     Bypasses surging Pangasinan tourist bottlenecks
                   </span>
                 </div>
@@ -538,7 +538,7 @@ function NavigateContent() {
                 </div>
 
                 <div className="pt-2 border-t border-[#E8DCB8]/60 flex items-center justify-between text-[11px]">
-                  <span className="text-[#837560] font-semibold">{route.maneuvers.length} Navigation steps ready</span>
+                  <span className="text-[var(--color-text-muted)] font-semibold">{route.maneuvers.length} Navigation steps ready</span>
                   <button
                     type="button"
                     onClick={() => setActiveTab('guidance')}
@@ -571,7 +571,7 @@ function NavigateContent() {
             {route ? (
               <>
                 <div className="flex items-center justify-between pb-1 border-b border-[#E3DFD5] text-[11px]">
-                  <span className="text-[#837560] font-bold">
+                  <span className="text-[var(--color-text-muted)] font-bold">
                     {route.maneuvers.length} Steps • {route.summary.distanceKm} km total
                   </span>
                   <button
@@ -620,7 +620,7 @@ function NavigateContent() {
                   <ListOrdered className="w-5 h-5 text-[#2D6A4F]" />
                 </div>
                 <p className="text-xs font-bold text-[#582F0E]">No guidance calculated yet</p>
-                <p className="text-[11px] text-[#837560]">
+                <p className="text-[11px] text-[var(--color-text-muted)]">
                   {loadingRoute ? 'Calculating navigation steps...' : 'Select your travel mode to generate turn-by-turn guidance.'}
                 </p>
                 <button

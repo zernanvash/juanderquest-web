@@ -24,7 +24,7 @@ export function CookieConsent() {
           type="button"
           onClick={() => choose('essential')}
           aria-label="Dismiss cookie notice"
-          className="-mr-1 -mt-1 rounded-lg p-1 text-[#837560] hover:bg-[#F5F3ED] hover:text-[#2C221E] cursor-pointer"
+          className="-mr-1 -mt-1 rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[#F5F3ED] hover:text-[#2C221E] cursor-pointer"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

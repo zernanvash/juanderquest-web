@@ -122,7 +122,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
                 Pangasinan AR
               </span>
             </div>
-            <p className="text-[10px] text-[#837560]">
+            <p className="text-[10px] text-[var(--color-text-muted)]">
               Track your active trails, submissions in review, and verified destinations
             </p>
           </div>
@@ -136,7 +136,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
             className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'ongoing'
                 ? 'bg-[#1B4332] text-white shadow-2xs'
-                : 'text-[#837560] hover:text-[#2C221E]'
+                : 'text-[var(--color-text-muted)] hover:text-[#2C221E]'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -154,7 +154,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
             className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'completed'
                 ? 'bg-[#1B4332] text-white shadow-2xs'
-                : 'text-[#837560] hover:text-[#2C221E]'
+                : 'text-[var(--color-text-muted)] hover:text-[#2C221E]'
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -176,12 +176,12 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
           ))}
         </div>
       ) : displayedItems.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#837560] space-y-2">
+        <div className="py-8 text-center text-xs text-[var(--color-text-muted)] space-y-2">
           {activeTab === 'ongoing' ? (
             <>
               <Compass className="w-8 h-8 mx-auto text-stone-300" />
               <p className="font-semibold text-[#2C221E]">No ongoing quests right now</p>
-              <p className="text-[11px] text-[#837560]">
+              <p className="text-[11px] text-[var(--color-text-muted)]">
                 You haven&apos;t signed up for or started any quests yet. Browse the quest catalog to begin your journey.
               </p>
               <Link
@@ -196,7 +196,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
             <>
               <History className="w-8 h-8 mx-auto text-stone-300" />
               <p className="font-semibold text-[#2C221E]">No completed quests yet</p>
-              <p className="text-[11px] text-[#837560]">
+              <p className="text-[11px] text-[var(--color-text-muted)]">
                 Visit Pangasinan destinations and submit AR geofence proofs to earn mJDQ.
               </p>
               <Link
@@ -254,7 +254,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-[#837560] mt-1 flex-wrap">
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)] mt-1 flex-wrap">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-[#2D6A4F]" />
                         {item.locationName}
@@ -320,7 +320,7 @@ export function DashboardQuestProgressPanel({ className = '' }: DashboardQuestPr
 
         <Link
           href="/history"
-          className="text-[#837560] hover:text-[#2C221E] transition flex items-center gap-1 text-[11px]"
+          className="text-[var(--color-text-muted)] hover:text-[#2C221E] transition flex items-center gap-1 text-[11px]"
         >
           <History className="w-3 h-3" />
           <span>Full Submission History</span>

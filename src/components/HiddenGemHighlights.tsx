@@ -72,13 +72,13 @@ export function HiddenGemHighlights({
       {!current ? (
         <div className="p-5 space-y-3" role="status">
           <SpotlightHeading />
-          <p className="text-xs text-[#837560]">Finding discovery picks…</p>
+          <p className="text-xs text-[var(--color-text-muted)]">Finding discovery picks…</p>
           <div className="h-40 rounded-2xl bg-stone-100 animate-pulse" />
         </div>
       ) : current.failed ? (
         <div className="p-5 space-y-2" role="status">
           <SpotlightHeading />
-          <p className="text-xs text-[#837560]">
+          <p className="text-xs text-[var(--color-text-muted)]">
             Discovery picks are unavailable.{' '}
             <button type="button" className="underline font-bold text-[#2D6A4F]" onClick={() => setRetry(n => n + 1)}>Try again</button>
           </p>
@@ -139,7 +139,7 @@ export function HiddenGemHighlights({
 
             <div className="min-w-0">
               <h3 className="text-xl sm:text-2xl font-black text-[#1E1610] leading-tight break-words">{spot.name}</h3>
-              <p className="mt-1 text-[11px] text-[#837560]">
+              <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
                 {distance ? <span className="font-extrabold text-[#2D6A4F]">{distance} away · </span> : null}
                 {spot.crowd_status === 'unknown' ? 'Crowd level unknown' : crowd ? crowd.label : `Estimated ${spot.crowd_status}`}
               </p>
@@ -172,7 +172,7 @@ export function HiddenGemHighlights({
                 ))}
               </div>
             )}
-            <p className="text-[9px] text-[#837560]">Discovery pick, not a live crowd or popularity measurement.</p>
+            <p className="text-[9px] text-[var(--color-text-muted)]">Discovery pick, not a live crowd or popularity measurement.</p>
           </div>
         </div>
       )}
@@ -184,7 +184,7 @@ function SpotlightHeading() {
   return (
     <div className="min-w-0">
       <h2 id="hidden-gem-title" className="text-[11px] font-black uppercase tracking-wider text-[#2D6A4F]">Hidden Gem</h2>
-      <p className="text-[10px] text-[#837560]">Today&apos;s spotlight · Not sponsored</p>
+      <p className="text-[10px] text-[var(--color-text-muted)]">Today&apos;s spotlight · Not sponsored</p>
     </div>
   );
 }

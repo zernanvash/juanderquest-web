@@ -26,7 +26,7 @@ export function QuizProgressLadder({
           const hasAnswer = Boolean(qId && answers[qId]);
           const isCurrent = idx === currentIndex;
 
-          let statusClass = 'bg-stone-100 text-[#837560] border-[#E3DFD5]';
+          let statusClass = 'bg-stone-100 text-[var(--color-text-muted)] border-[#E3DFD5]';
           if (isCurrent) statusClass = 'bg-[#2D6A4F] text-white border-[#2D6A4F]';
           else if (hasAnswer) statusClass = 'bg-emerald-50 text-[#2D6A4F] border-emerald-200';
 
@@ -42,7 +42,7 @@ export function QuizProgressLadder({
           );
         })}
       </ol>
-      <div className="flex items-center justify-between text-[11px] text-[#837560]">
+      <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
         <span>Get 4 of 5 right to pass</span>
         <span className="font-bold text-[#2C221E]">
           {answered}/{totalQuestions} answered

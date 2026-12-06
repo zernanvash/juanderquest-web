@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <h3 className="font-black text-base text-[#582F0E]">
             {this.props.fallbackTitle || 'Something went wrong while rendering this section'}
           </h3>
-          <p className="text-xs text-[#837560] leading-relaxed">
+          <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
             {this.props.fallbackDescription ||
               'A temporary error occurred. Please try reloading the content or refreshing the page.'}
           </p>

@@ -141,7 +141,7 @@ export function FollowListModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#837560] hover:bg-[#E8E5DE]/60 transition touch-manipulation"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[#E8E5DE]/60 transition touch-manipulation"
           >
             <X className="h-5 w-5" />
           </button>
@@ -152,7 +152,7 @@ export function FollowListModal({
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 space-y-3">
               <Loader2 className="h-7 w-7 animate-spin text-[#2D6A4F]" />
-              <p className="text-xs text-[#837560] font-medium">Loading travelers...</p>
+              <p className="text-xs text-[var(--color-text-muted)] font-medium">Loading travelers...</p>
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center py-10 space-y-3 text-center px-4">
@@ -169,13 +169,13 @@ export function FollowListModal({
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center px-4 space-y-2">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF9F5] border border-[#E3DFD5] text-[#837560]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF9F5] border border-[#E3DFD5] text-[var(--color-text-muted)]">
                 {type === 'followers' ? <Users className="h-6 w-6" /> : <UserCheck className="h-6 w-6" />}
               </div>
               <p className="text-xs font-bold text-[#582F0E]">
                 {type === 'followers' ? 'No followers yet' : 'Not following anyone yet'}
               </p>
-              <p className="text-[11px] text-[#837560] max-w-xs">
+              <p className="text-[11px] text-[var(--color-text-muted)] max-w-xs">
                 {type === 'followers'
                   ? 'When other travelers follow this scout, they will appear here.'
                   : 'Public travelers followed by this scout will appear here.'}
@@ -231,7 +231,7 @@ export function FollowListModal({
                               enablePreviewModal={false}
                             />
                           </div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#837560]">
+                          <div className="flex items-center gap-1.5 text-[10px] text-[var(--color-text-muted)]">
                             {traveler.handle && <span>@{traveler.handle}</span>}
                             <span>·</span>
                             <span>{traveler.scout_reputation || 0} Rep</span>

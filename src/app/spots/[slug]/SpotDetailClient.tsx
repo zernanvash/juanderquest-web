@@ -705,7 +705,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                   className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] cursor-pointer group active:scale-90"
                   aria-label="Scroll to explore the destination story"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-white/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]">
                     Scroll for details
                   </span>
                   <ChevronDown className="hero-cue-icon w-5 h-5 text-white/90 group-hover:text-white transition-colors drop-shadow-md" aria-hidden="true" />
@@ -724,7 +724,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <div className="w-full h-[3px] bg-white/25 group-hover:h-[5px] transition-all">
+                <div className="w-full h-[3px] bg-white/25 group-hover:h-[5px] transition-[height]">
                   <div className="spot-reading-progress h-full bg-[#FFB703]" />
                 </div>
               </div>
@@ -1162,7 +1162,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                                   {alt.name}
                                 </h4>
                                 <p className="text-[11px] text-[#526056]">{alt.municipality}</p>
-                                <p className="text-[10px] text-[#526056] line-clamp-1">{alt.description}</p>
+                                <p className="text-xs text-[#526056] line-clamp-1">{alt.description}</p>
                               </div>
                             </Link>
                           ))}
@@ -1222,7 +1222,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                     </div>
                     <div>
                       <h3 className="text-base font-black text-[#582F0E]">Create Destination {COPY.quest.singular}</h3>
-                      <p className="text-xs text-[#837560]">{spot.name}</p>
+                      <p className="text-xs text-[var(--color-text-muted)]">{spot.name}</p>
                     </div>
                   </div>
                   <button
@@ -1262,7 +1262,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       value={questTitle}
                       onChange={(e) => setQuestTitle(e.target.value)}
                       placeholder="e.g. Sunset Lighthouse Viewpoint Quest"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs sm:text-sm text-[#2C221E] outline-none focus:border-[#2D6A4F]"
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs sm:text-sm text-[#2C221E] outline-none focus:border-[#2D6A4F] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]"
                     />
                   </div>
 
@@ -1278,7 +1278,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       value={questDescription}
                       onChange={(e) => setQuestDescription(e.target.value)}
                       placeholder="Describe what travelers must do or see when arriving at this checkpoint..."
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs sm:text-sm text-[#2C221E] outline-none focus:border-[#2D6A4F] resize-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs sm:text-sm text-[#2C221E] outline-none focus:border-[#2D6A4F] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] resize-none"
                     />
                   </div>
 
@@ -1288,7 +1288,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       <select
                         value={questCategory}
                         onChange={(e) => setQuestCategory(e.target.value as any)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs text-[#2C221E] outline-none focus:border-[#2D6A4F]"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs text-[#2C221E] outline-none focus:border-[#2D6A4F] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]"
                       >
                         <option value="eco">🏖️ Eco-Tourism</option>
                         <option value="cultural">🏛️ Cultural Heritage</option>
@@ -1301,7 +1301,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       <select
                         value={questRadius}
                         onChange={(e) => setQuestRadius(Number(e.target.value))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs text-[#2C221E] outline-none focus:border-[#2D6A4F]"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] text-xs text-[#2C221E] outline-none focus:border-[#2D6A4F] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]"
                       >
                         <option value={100}>100 meters (Tight Checkpoint)</option>
                         <option value={200}>200 meters (Standard)</option>
@@ -1325,7 +1325,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                           }`}
                         >
                           <span className="font-black text-sm">+{val}</span>
-                          <span className="text-[10px] text-stone-500">{COPY.points.label}</span>
+                          <span className="text-xs text-stone-500">{COPY.points.label}</span>
                         </button>
                       ))}
                     </div>
@@ -1467,7 +1467,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#FFB703]">Story Summary</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFB703]">Story Summary</span>
                         <span className="text-xs text-stone-400">{slides.length}/{slides.length} photos</span>
                       </div>
                       <h4 className="text-sm sm:text-base font-extrabold text-white truncate">{spot.name}</h4>
@@ -1543,7 +1543,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug }) => {
                       key={idx}
                       type="button"
                       onClick={() => setActiveSlide(idx)}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                      className={`h-2 rounded-full transition-[width,background-color] cursor-pointer ${
                         activeSlide === idx ? 'w-8 bg-[#FFB703]' : 'w-2 bg-white/40 hover:bg-white/80'
                       }`}
                       aria-label={`Jump to photo ${idx + 1}`}

@@ -126,7 +126,7 @@ export const PANGASINAN_EMERALD_THEME: ThemeConfig = {
     text: {
       primary: '#2C221E',
       secondary: '#514532',
-      muted: '#837560',
+      muted: '#6F6352',
       inverse: '#FFFFFF',
     },
     border: {

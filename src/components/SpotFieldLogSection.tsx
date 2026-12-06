@@ -337,7 +337,7 @@ export function SpotFieldLogSection({
                 {displayedLogs.length}
               </span>
             </h4>
-            <p className="text-[11px] text-[#837560]">
+            <p className="text-[11px] text-[var(--color-text-muted)]">
               Crowdsourced insider intel, packing gear, and tide observations for {spotName}.
             </p>
           </div>

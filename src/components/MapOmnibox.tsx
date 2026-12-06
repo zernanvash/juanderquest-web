@@ -216,7 +216,7 @@ export function MapOmnibox({
           onKeyDown={handleKeyDown}
           placeholder={activeArea ? `Viewing ${activeArea.name}…` : placeholder}
           aria-label="Search map area or destination"
-          className="w-full py-2.5 pr-2 text-xs font-semibold text-[#582F0E] placeholder:text-[#837560]/70 bg-transparent focus:outline-none min-h-[42px]"
+          className="w-full py-2.5 pr-2 text-xs font-semibold text-[#582F0E] placeholder:text-[var(--color-text-muted)]/70 bg-transparent focus:outline-none min-h-[42px]"
         />
 
         {query ? (
@@ -226,7 +226,7 @@ export function MapOmnibox({
               setQuery('');
               inputRef.current?.focus();
             }}
-            className="p-2 text-[#837560] hover:text-[#582F0E] transition mr-1 cursor-pointer"
+            className="p-2 text-[var(--color-text-muted)] hover:text-[#582F0E] transition mr-1 cursor-pointer"
             title="Clear search input"
             aria-label="Clear search input"
           >
@@ -300,7 +300,7 @@ export function MapOmnibox({
                             <p className="font-extrabold text-[#582F0E] truncate group-hover:text-[#2D6A4F] transition">
                               {area.name}
                             </p>
-                            <p className="text-[10px] text-[#837560] truncate">{area.subtitle}</p>
+                            <p className="text-[10px] text-[var(--color-text-muted)] truncate">{area.subtitle}</p>
                           </div>
                         </div>
                         <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#2D6A4F] shrink-0">
@@ -346,7 +346,7 @@ export function MapOmnibox({
                             <p className="font-extrabold text-[#582F0E] truncate group-hover:text-[#2D6A4F] transition">
                               {spot.name}
                             </p>
-                            <p className="text-[10px] text-[#837560] truncate">
+                            <p className="text-[10px] text-[var(--color-text-muted)] truncate">
                               {spot.municipality} • {spot.category.replace('_', ' ')}
                             </p>
                           </div>
@@ -394,7 +394,7 @@ export function MapOmnibox({
                             <p className="font-extrabold text-[#582F0E] truncate group-hover:text-[#2D6A4F] transition">
                               {quest.title}
                             </p>
-                            <p className="text-[10px] text-[#837560] truncate">{quest.locationName}</p>
+                            <p className="text-[10px] text-[var(--color-text-muted)] truncate">{quest.locationName}</p>
                           </div>
                         </div>
                         <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[#7D5800] shrink-0">
@@ -410,7 +410,7 @@ export function MapOmnibox({
               {!hasResults && (
                 <div className="p-4 text-center space-y-1.5" role="status">
                   <p className="text-xs font-bold text-[#582F0E]">No places or quests found for &ldquo;{query}&rdquo;</p>
-                  <p className="text-[11px] text-[#837560]">
+                  <p className="text-[11px] text-[var(--color-text-muted)]">
                     Try searching for an area (e.g. Bolinao, Alaminos), destination spot, or quest trail.
                   </p>
                 </div>
@@ -419,7 +419,7 @@ export function MapOmnibox({
           ) : (
             /* B. Quick popular areas when input is empty & focused */
             <div className="p-2.5 space-y-1.5">
-              <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[#837560] flex items-center gap-1.5">
+              <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-[#FFB703]" />
                 <span>Explore Wide Geographic Areas</span>
               </div>
@@ -450,10 +450,10 @@ export function MapOmnibox({
                           <p className="font-bold text-[#582F0E] truncate group-hover:text-[#2D6A4F] transition">
                             {area.name}
                           </p>
-                          <p className="text-[10px] text-[#837560] truncate">{area.subtitle}</p>
+                          <p className="text-[10px] text-[var(--color-text-muted)] truncate">{area.subtitle}</p>
                         </div>
                       </div>
-                      <span className="text-[9px] font-bold text-[#837560] group-hover:text-[#2D6A4F] shrink-0">
+                      <span className="text-[9px] font-bold text-[var(--color-text-muted)] group-hover:text-[#2D6A4F] shrink-0">
                         View Area &rarr;
                       </span>
                     </button>

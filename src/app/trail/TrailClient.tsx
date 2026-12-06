@@ -163,7 +163,7 @@ export function TrailClient() {
               <h2 id="trail-planner-title" className="text-xl font-black text-[#582F0E]">
                 Configure Your Journey
               </h2>
-              <p className="text-xs text-[#837560]">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 Select origin, destination, and corridor detour budget.
               </p>
             </div>
@@ -387,7 +387,7 @@ export function TrailClient() {
                   <h3 className="text-xl font-black text-[#582F0E]">
                     Recommended Stops Along Corridor
                   </h3>
-                  <p className="text-xs text-[#837560]">
+                  <p className="text-xs text-[var(--color-text-muted)]">
                     Ranked deterministically by detour efficiency and crowd status. Check/uncheck stops to customize your itinerary.
                   </p>
                 </div>
@@ -399,7 +399,7 @@ export function TrailClient() {
               {planResult.suggested_stops.length === 0 ? (
                 <div className="p-8 text-center bg-white rounded-3xl border border-[var(--color-border-default)] space-y-2">
                   <p className="font-bold text-sm text-[#582F0E]">No candidate stops within your detour budget.</p>
-                  <p className="text-xs text-[#837560]">Try increasing your max detour budget slider above.</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">Try increasing your max detour budget slider above.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -435,7 +435,7 @@ export function TrailClient() {
                               {stop.name}
                             </h4>
                             {stop.municipality && (
-                              <p className="text-xs text-[#837560] flex items-center gap-1">
+                              <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1">
                                 <MapPin className="w-3 h-3 text-gray-400" />
                                 <span>{stop.municipality}</span>
                               </p>

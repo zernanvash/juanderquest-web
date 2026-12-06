@@ -96,7 +96,7 @@ export function QotdCard() {
         </div>
         <div className="min-w-0">
           <h3 id="qotd-title" className="text-sm font-black text-[#2C221E]">Question of the Day</h3>
-          <p className="text-[10px] text-[#837560] truncate">{data.question.quiz_title}</p>
+          <p className="text-[10px] text-[var(--color-text-muted)] truncate">{data.question.quiz_title}</p>
         </div>
         <span className="ml-auto text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
           +5 stamps
@@ -124,7 +124,7 @@ export function QotdCard() {
                   : isWrong
                   ? 'bg-red-50 border-red-300 text-red-900'
                   : answered
-                  ? 'bg-[#FAF9F5] border-[#E3DFD5] text-[#837560]'
+                  ? 'bg-[#FAF9F5] border-[#E3DFD5] text-[var(--color-text-muted)]'
                   : 'bg-[#FAF9F5] border-[#E3DFD5] text-[#2C221E] hover:bg-amber-50 hover:border-amber-300'
               }`}
             >
@@ -149,7 +149,7 @@ export function QotdCard() {
           {answer.explanation}
         </div>
       ) : (
-        <div aria-hidden="true" className="min-h-[52px] rounded-xl border border-dashed border-[#E3DFD5] px-3 py-2 text-[10px] text-[#837560] flex items-center">
+        <div aria-hidden="true" className="min-h-[52px] rounded-xl border border-dashed border-[#E3DFD5] px-3 py-2 text-[10px] text-[var(--color-text-muted)] flex items-center">
           Answer to see the explanation.
         </div>
       )}
@@ -160,7 +160,7 @@ export function QotdCard() {
         </Link>
       )}
 
-      <div className="flex items-center justify-between text-[9px] text-[#837560] pt-1 border-t border-[#F2EFE9]">
+      <div className="flex items-center justify-between text-[9px] text-[var(--color-text-muted)] pt-1 border-t border-[#F2EFE9]">
         <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> One answer per Manila day</span>
         <Link href="/stamps" className="font-bold text-[#2D6A4F] hover:underline inline-flex items-center gap-1">
           <BookOpen className="w-3 h-3" /> Stamp history

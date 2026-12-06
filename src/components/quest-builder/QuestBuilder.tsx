@@ -327,7 +327,7 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
         <div className="lg:col-span-7 space-y-8">
           {/* Basics Card */}
           <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-2xs space-y-4">
-            <h3 className="text-sm font-black uppercase text-[#837560] tracking-wider">
+            <h3 className="text-sm font-black uppercase text-[var(--color-text-muted)] tracking-wider">
               Quest Basics
             </h3>
 

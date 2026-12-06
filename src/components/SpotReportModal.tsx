@@ -157,7 +157,7 @@ export function SpotReportModal({
               <h2 id="report-modal-title" className="text-base font-black text-[#582F0E]">
                 Report Destination Post
               </h2>
-              <p className="text-xs text-[#837560] line-clamp-1">
+              <p className="text-xs text-[var(--color-text-muted)] line-clamp-1">
                 Spot: <strong className="text-[#2C221E]">{spotName}</strong>
               </p>
             </div>
@@ -209,7 +209,7 @@ export function SpotReportModal({
                           {opt.title}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#837560] leading-tight mt-0.5">
+                      <p className="text-[11px] text-[var(--color-text-muted)] leading-tight mt-0.5">
                         {opt.description}
                       </p>
                     </div>

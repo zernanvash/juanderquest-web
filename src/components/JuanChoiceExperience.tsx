@@ -264,7 +264,7 @@ export function JuanChoiceExperience({
         <div className="flex items-center gap-3 p-3 sm:p-4">
           <RankMedal rank={index + 1} hidden={campaign.tally_hidden} />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase text-[#837560]">{campaign.tally_hidden ? 'Candidate' : `#${index + 1}`} · {presentationBuild ? 'demo support' : 'community support'}</p>
+            <p className="text-[11px] font-bold uppercase text-[var(--color-text-muted)]">{campaign.tally_hidden ? 'Candidate' : `#${index + 1}`} · {presentationBuild ? 'demo support' : 'community support'}</p>
             <h3 className="truncate text-base font-black leading-tight text-[#2C221E] sm:text-lg">{item.spot_name ?? item.spot_id}</h3>
             <div className="mt-1 flex flex-wrap gap-1">
               {mine && <span className="inline-flex items-center gap-1 rounded-full bg-[#2D6A4F] px-2 py-0.5 text-[10px] font-black uppercase text-white"><Check className="h-3 w-3" aria-hidden="true" />Your pick</span>}

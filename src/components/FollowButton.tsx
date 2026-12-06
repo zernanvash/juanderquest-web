@@ -204,7 +204,7 @@ export function FollowButton({
               <button
                 type="button"
                 onClick={() => setShowPrivateModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-bold text-[#837560] hover:bg-[#FAF9F5] transition min-h-[44px]"
+                className="rounded-xl px-4 py-2 text-xs font-bold text-[var(--color-text-muted)] hover:bg-[#FAF9F5] transition min-h-[44px]"
               >
                 Cancel
               </button>

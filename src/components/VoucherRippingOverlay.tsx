@@ -154,7 +154,7 @@ export function VoucherRippingOverlay({
                     {voucherTitle}
                   </h3>
                   {description && (
-                    <p className="text-xs text-[#837560] line-clamp-2 max-w-xs mx-auto pt-1">
+                    <p className="text-xs text-[var(--color-text-muted)] line-clamp-2 max-w-xs mx-auto pt-1">
                       {description}
                     </p>
                   )}

@@ -134,7 +134,7 @@ export function DashboardLocationRadar({
 
       <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col">
         <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider text-[#837560]">{where}</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-[var(--color-text-muted)]">{where}</p>
           <h2 id="lobby-radar-title" className="text-base sm:text-lg font-black text-[#2C221E] leading-tight truncate">
             {areaLabel}
           </h2>
@@ -142,14 +142,14 @@ export function DashboardLocationRadar({
 
         <dl className="grid grid-cols-2 gap-2 text-[11px]">
           <div className="rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] p-2.5 min-w-0">
-            <dt className="flex items-center gap-1 text-[10px] font-bold text-[#837560]"><MapPin className="w-3 h-3" /> Nearest place</dt>
+            <dt className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-text-muted)]"><MapPin className="w-3 h-3" /> Nearest place</dt>
             <dd className="font-extrabold text-[#2C221E] truncate" title={nearest?.spot.name}>
               {nearest ? `${formatDistance(nearest.meters)} · ${nearest.spot.name}` : 'Loading places…'}
             </dd>
             {withinCheckIn && <dd className="text-[10px] font-black text-emerald-700">Within check-in range</dd>}
           </div>
           <div className="rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] p-2.5 min-w-0">
-            <dt className="flex items-center gap-1 text-[10px] font-bold text-[#837560]"><Compass className="w-3 h-3" /> Quests within 5 km</dt>
+            <dt className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-text-muted)]"><Compass className="w-3 h-3" /> Quests within 5 km</dt>
             <dd className="font-extrabold text-[#2C221E]">
               {reading.questsNearby}
               {reading.rewardNearby > 0 && <span className="text-emerald-700"> · +{reading.rewardNearby.toLocaleString()} pts</span>}

@@ -175,7 +175,7 @@ export const DestinationMedia: React.FC<DestinationMediaProps> = ({
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 border border-[#D5C4AC] text-[10px] text-[#837560] font-medium shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 border border-[#D5C4AC] text-[10px] text-[var(--color-text-muted)] font-medium shadow-2xs">
             {loadError ? (
               <>
                 <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />

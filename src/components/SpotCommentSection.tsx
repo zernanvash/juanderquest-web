@@ -334,7 +334,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
             {comments.length}
           </span>
         </div>
-        <span className="text-[10px] text-[#837560]">Public discussion</span>
+        <span className="text-[10px] text-[var(--color-text-muted)]">Public discussion</span>
       </div>
 
       {/* Modern Comment Composer */}
@@ -350,7 +350,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
               onChange={(e) => setContent(e.target.value)}
               placeholder={`Share thoughts, tips, or experiences about ${spotName}...`}
               rows={2}
-              className="w-full resize-none bg-transparent text-xs text-[#2C221E] placeholder:text-[#837560] outline-none leading-relaxed"
+              className="w-full resize-none bg-transparent text-xs text-[#2C221E] placeholder:text-[var(--color-text-muted)] outline-none leading-relaxed"
             />
 
             {/* Attached Items Preview Strip */}
@@ -413,7 +413,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
               className={`p-2 rounded-xl text-xs font-medium transition flex items-center gap-1 cursor-pointer ${
                 attachedImage 
                   ? 'bg-emerald-50 text-[#2D6A4F] font-bold' 
-                  : 'text-[#837560] hover:text-[#2D6A4F] hover:bg-[#FAF9F5]'
+                  : 'text-[var(--color-text-muted)] hover:text-[#2D6A4F] hover:bg-[#FAF9F5]'
               }`}
               title="Attach a photo"
               aria-label="Attach a photo"
@@ -429,7 +429,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
               className={`p-2 rounded-xl text-xs font-medium transition flex items-center gap-1 cursor-pointer ${
                 attachedPin 
                   ? 'bg-emerald-50 text-[#2D6A4F] font-bold' 
-                  : 'text-[#837560] hover:text-[#2D6A4F] hover:bg-[#FAF9F5]'
+                  : 'text-[var(--color-text-muted)] hover:text-[#2D6A4F] hover:bg-[#FAF9F5]'
               }`}
               title="Tag a location pin"
               aria-label="Tag a location pin"
@@ -445,7 +445,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
               className={`p-2 rounded-xl text-xs font-medium transition flex items-center gap-1 cursor-pointer ${
                 showEmojiPicker 
                   ? 'bg-amber-50 text-[#B45309] font-bold' 
-                  : 'text-[#837560] hover:text-[#582F0E] hover:bg-[#FAF9F5]'
+                  : 'text-[var(--color-text-muted)] hover:text-[#582F0E] hover:bg-[#FAF9F5]'
               }`}
               title="Add emojis"
               aria-label="Add emojis"
@@ -478,7 +478,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
         {showEmojiPicker && (
           <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] animate-fadeIn">
             <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[#E8E5DE]">
-              <span className="text-[10px] font-black uppercase text-[#837560]">Travel &amp; Reaction Emojis</span>
+              <span className="text-[10px] font-black uppercase text-[var(--color-text-muted)]">Travel &amp; Reaction Emojis</span>
               <button
                 type="button"
                 onClick={() => setShowEmojiPicker(false)}
@@ -506,7 +506,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
         {showPinPicker && (
           <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] space-y-2.5 animate-fadeIn">
             <div className="flex items-center justify-between pb-1 border-b border-[#E8E5DE]">
-              <span className="text-[10px] font-black uppercase text-[#837560] flex items-center gap-1">
+              <span className="text-[10px] font-black uppercase text-[var(--color-text-muted)] flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-[#2D6A4F]" />
                 <span>Tag Venue or Landmark</span>
               </span>
@@ -546,7 +546,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
 
             {/* Suggested Popular Spots */}
             <div className="space-y-1">
-              <span className="text-[9px] font-bold text-[#837560] uppercase tracking-wider block">
+              <span className="text-[9px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block">
                 Quick Suggestions:
               </span>
               <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-1">
@@ -570,13 +570,13 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
       {loading ? (
         <div className="py-6 text-center space-y-2">
           <Loader2 className="w-5 h-5 text-[#2D6A4F] animate-spin mx-auto" />
-          <p className="text-xs text-[#837560]">Loading comments...</p>
+          <p className="text-xs text-[var(--color-text-muted)]">Loading comments...</p>
         </div>
       ) : comments.length === 0 ? (
         <div className="p-6 text-center rounded-2xl bg-white border border-[#E3DFD5] space-y-1">
           <MessageSquare className="w-7 h-7 text-[#E3DFD5] mx-auto" />
           <p className="text-xs font-bold text-[#582F0E]">No comments yet</p>
-          <p className="text-[11px] text-[#837560]">
+          <p className="text-[11px] text-[var(--color-text-muted)]">
             Be the first to share tips, recommend a spot, or attach a photo!
           </p>
         </div>
@@ -621,7 +621,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
                     </div>
                   </div>
 
-                  <span className="text-[10px] text-[#837560] font-mono shrink-0">
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-mono shrink-0">
                     {formatTimeAgo(comment.created_at)}
                   </span>
                 </div>

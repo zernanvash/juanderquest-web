@@ -34,7 +34,7 @@ function HistoryRow({ item }: { item: StampHistoryItem }) {
     <div className="flex items-center justify-between gap-3 py-2.5 border-b border-[#F2EFE9] last:border-b-0">
       <div className="min-w-0">
         <p className="text-[11px] sm:text-xs font-bold text-[#2C221E] truncate">{stampSourceLabel(item.source, item.reason)}</p>
-        <p className="text-[9px] text-[#837560]">{item.manila_date}</p>
+        <p className="text-[9px] text-[var(--color-text-muted)]">{item.manila_date}</p>
       </div>
       <span className={`shrink-0 text-xs font-black px-2 py-0.5 rounded-lg ${
         positive ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'
@@ -116,7 +116,7 @@ export function StampsClient() {
             <h1 className="text-xl sm:text-2xl font-black text-[#2C221E] flex items-center gap-2">
               <Stamp className="w-6 h-6 text-amber-700" /> Passport Stamps
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#837560]">
+            <p className="text-[11px] sm:text-xs text-[var(--color-text-muted)]">
               Earned through daily play. Non-transferable and never convertible to points.
             </p>
           </div>
@@ -150,19 +150,19 @@ export function StampsClient() {
                 <p className="text-[9px] font-bold opacity-80">stamps</p>
               </div>
               <div className="bg-white rounded-2xl border border-[#E3DFD5] p-4 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wide text-[#837560]">Streak</p>
+                <p className="text-[10px] font-black uppercase tracking-wide text-[var(--color-text-muted)]">Streak</p>
                 <p className="text-2xl font-black text-[#2C221E] flex items-center gap-1.5"><Flame className="w-5 h-5 text-orange-600" />{daily.streak.current}</p>
-                <p className="text-[9px] text-[#837560]">Best {daily.streak.best} days</p>
+                <p className="text-[9px] text-[var(--color-text-muted)]">Best {daily.streak.best} days</p>
               </div>
               <div className="bg-white rounded-2xl border border-[#E3DFD5] p-4 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wide text-[#837560]">Shields</p>
-                <p className="text-2xl font-black text-[#2C221E] flex items-center gap-1.5"><Shield className="w-5 h-5 text-sky-700" />{daily.streak.shields_held}<span className="text-sm text-[#837560]">/{daily.streak.shields_max}</span></p>
-                <p className="text-[9px] text-[#837560]">Protect your streak</p>
+                <p className="text-[10px] font-black uppercase tracking-wide text-[var(--color-text-muted)]">Shields</p>
+                <p className="text-2xl font-black text-[#2C221E] flex items-center gap-1.5"><Shield className="w-5 h-5 text-sky-700" />{daily.streak.shields_held}<span className="text-sm text-[var(--color-text-muted)]">/{daily.streak.shields_max}</span></p>
+                <p className="text-[9px] text-[var(--color-text-muted)]">Protect your streak</p>
               </div>
               <div className="bg-white rounded-2xl border border-[#E3DFD5] p-4 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wide text-[#837560]">This week</p>
-                <p className="text-2xl font-black text-[#2C221E]">{daily.week.used}<span className="text-sm text-[#837560]">/{daily.week.cap}</span></p>
-                <p className="text-[9px] text-[#837560]">{daily.week.remaining} stamps left</p>
+                <p className="text-[10px] font-black uppercase tracking-wide text-[var(--color-text-muted)]">This week</p>
+                <p className="text-2xl font-black text-[#2C221E]">{daily.week.used}<span className="text-sm text-[var(--color-text-muted)]">/{daily.week.cap}</span></p>
+                <p className="text-[9px] text-[var(--color-text-muted)]">{daily.week.remaining} stamps left</p>
               </div>
             </div>
 
@@ -174,7 +174,7 @@ export function StampsClient() {
                     <Shield className="w-5 h-5 text-sky-700" />
                     <h3 className="text-xs font-black text-[#2C221E]">Streak shield</h3>
                   </div>
-                  <p className="text-[10px] text-[#837560] flex-1">
+                  <p className="text-[10px] text-[var(--color-text-muted)] flex-1">
                     Consumed automatically on the first missed day. It keeps the streak number only and never grants missed stamps.
                   </p>
                   <div className="flex items-center justify-between gap-2">
@@ -200,7 +200,7 @@ export function StampsClient() {
                     <Crown className="w-5 h-5 text-amber-600" />
                     <h3 className="text-xs font-black text-[#2C221E]">Juander Pass</h3>
                   </div>
-                  <p className="text-[10px] text-[#837560] flex-1">
+                  <p className="text-[10px] text-[var(--color-text-muted)] flex-1">
                     Seven days of VIP perks, including an extra weekly shield. Arrives with Phase 2.
                   </p>
                   <div className="flex items-center justify-between gap-2">
@@ -214,7 +214,7 @@ export function StampsClient() {
                     <Sparkles className="w-5 h-5 text-emerald-700" />
                     <h3 className="text-xs font-black text-[#2C221E]">Cosmetics</h3>
                   </div>
-                  <p className="text-[10px] text-[#837560] flex-1">
+                  <p className="text-[10px] text-[var(--color-text-muted)] flex-1">
                     Shop items flagged with a stamp price will appear here. Stamps stay separate from points and tJDQ.
                   </p>
                   <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 self-start">Later phase</span>
@@ -232,13 +232,13 @@ export function StampsClient() {
             <section className="bg-white rounded-3xl border border-[#E3DFD5] shadow-xs overflow-hidden">
               <div className="px-4 sm:px-5 py-3 border-b border-[#F2EFE9] flex items-center justify-between">
                 <h2 className="text-sm font-black text-[#2C221E]">Stamp history</h2>
-                <span className="text-[10px] text-[#837560]">Newest first</span>
+                <span className="text-[10px] text-[var(--color-text-muted)]">Newest first</span>
               </div>
               <div className="px-4 sm:px-5">
                 {history?.items.length ? (
                   history.items.map((item) => <HistoryRow key={item.id} item={item} />)
                 ) : (
-                  <p className="py-8 text-center text-xs text-[#837560]">No stamps yet. Claim today&apos;s reward on the dashboard.</p>
+                  <p className="py-8 text-center text-xs text-[var(--color-text-muted)]">No stamps yet. Claim today&apos;s reward on the dashboard.</p>
                 )}
               </div>
               {history?.next_cursor && (

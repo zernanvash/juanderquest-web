@@ -187,7 +187,7 @@ function SearchResultsContent() {
             placeholder="Search places, people, or quests (e.g. Hundred Islands, Bolinao, @vash)…"
             aria-label="Search query"
             maxLength={100}
-            className="w-full h-12 rounded-full border border-[#E3DFD5] bg-[#FAF9F5] pl-12 pr-12 text-sm sm:text-base font-semibold text-[#2C221E] placeholder:text-[#837560]/70 focus:border-[#2D6A4F] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2D6A4F]/10 transition-all"
+            className="w-full h-12 rounded-full border border-[#E3DFD5] bg-[#FAF9F5] pl-12 pr-12 text-sm sm:text-base font-semibold text-[#2C221E] placeholder:text-[var(--color-text-muted)]/70 focus:border-[#2D6A4F] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2D6A4F]/10 transition-all"
           />
           {inputQuery && (
             <button
@@ -196,7 +196,7 @@ function SearchResultsContent() {
                 setInputQuery('');
                 router.push('/search');
               }}
-              className="absolute right-4 rounded-full p-1 text-[#837560] hover:bg-[#FAF9F5] hover:text-[#582F0E] transition cursor-pointer"
+              className="absolute right-4 rounded-full p-1 text-[var(--color-text-muted)] hover:bg-[#FAF9F5] hover:text-[#582F0E] transition cursor-pointer"
               title="Clear search"
             >
               <X className="h-4 w-4" />
@@ -241,14 +241,14 @@ function SearchResultsContent() {
             <h2 className="text-lg sm:text-xl font-bold text-[#2C221E]">
               Discover places, people, and quests
             </h2>
-            <p className="text-xs sm:text-sm text-[#837560] max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[var(--color-text-muted)] max-w-md mx-auto">
               Type at least 2 characters to search tourist destinations, community travelers, and Eco-Quest bounties.
             </p>
           </div>
 
           {/* Quick Suggestion Chips */}
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-bold text-[#837560]">Popular:</span>
+            <span className="text-xs font-bold text-[var(--color-text-muted)]">Popular:</span>
             {['Hundred Islands', 'Bolinao', 'Manaoag', 'Dagupan', 'Lingayen'].map((suggestion) => (
               <button
                 key={suggestion}
@@ -278,7 +278,7 @@ function SearchResultsContent() {
       {isProcessable && loading && (
         <div className="rounded-3xl border border-[#E3DFD5] bg-white p-12 text-center space-y-3 shadow-xs">
           <Loader2 className="h-8 w-8 animate-spin text-[#2D6A4F] mx-auto" />
-          <p className="text-xs font-bold text-[#837560]">Searching directory for &ldquo;{normalized}&rdquo;...</p>
+          <p className="text-xs font-bold text-[var(--color-text-muted)]">Searching directory for &ldquo;{normalized}&rdquo;...</p>
         </div>
       )}
 
@@ -288,7 +288,7 @@ function SearchResultsContent() {
           <AlertCircle className="h-8 w-8 text-[#BC4749] mx-auto" />
           <div className="space-y-1">
             <h3 className="text-base font-bold text-[#BC4749]">Search Failed</h3>
-            <p className="text-xs text-[#837560]">{error}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{error}</p>
           </div>
           <button
             type="button"
@@ -315,7 +315,7 @@ function SearchResultsContent() {
                   {matchedArea.type}
                 </span>
               </div>
-              <p className="text-xs text-[#837560] font-medium mt-0.5">{matchedArea.subtitle}</p>
+              <p className="text-xs text-[var(--color-text-muted)] font-medium mt-0.5">{matchedArea.subtitle}</p>
             </div>
           </div>
           <Link
@@ -333,11 +333,11 @@ function SearchResultsContent() {
         <div className="space-y-6">
           {groups.length === 0 ? (
             <div className="rounded-3xl border border-[#E3DFD5] bg-white p-10 text-center space-y-2 shadow-xs">
-              <Compass className="h-8 w-8 text-[#837560] mx-auto" />
+              <Compass className="h-8 w-8 text-[var(--color-text-muted)] mx-auto" />
               <h3 className="text-base font-bold text-[#2C221E]">
                 No matches found for &ldquo;{normalized}&rdquo;
               </h3>
-              <p className="text-xs text-[#837560] max-w-sm mx-auto">
+              <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto">
                 No places, people, or quests matched your query. Try a broader search term or different municipality.
               </p>
             </div>
@@ -363,7 +363,7 @@ function SearchResultsContent() {
                         <GroupIcon className="h-4 w-4" />
                       </div>
                       <h3 className="text-base font-bold text-[#2C221E]">{groupTitle}</h3>
-                      <span className="rounded-full bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-extrabold text-[#837560] border border-[#E3DFD5]">
+                      <span className="rounded-full bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-extrabold text-[var(--color-text-muted)] border border-[#E3DFD5]">
                         {group.items.length} preview{group.items.length !== 1 ? 's' : ''}
                       </span>
                     </div>
@@ -403,7 +403,7 @@ function SearchResultsContent() {
                               <h4 className="text-xs sm:text-sm font-bold text-[#2C221E] truncate group-hover:text-[#2D6A4F] transition">
                                 {place.name}
                               </h4>
-                              <p className="text-[11px] text-[#837560] truncate">{place.municipality}</p>
+                              <p className="text-[11px] text-[var(--color-text-muted)] truncate">{place.municipality}</p>
                               <span className="inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-[9px] font-bold text-[#582F0E] uppercase">
                                 {place.category.replace('_', ' ')}
                               </span>
@@ -443,10 +443,10 @@ function SearchResultsContent() {
                                 )}
                               </div>
                               {person.status_text && (
-                                <p className="text-[11px] text-[#837560] truncate">{person.status_text}</p>
+                                <p className="text-[11px] text-[var(--color-text-muted)] truncate">{person.status_text}</p>
                               )}
                               {person.bio && !person.status_text && (
-                                <p className="text-[11px] text-[#837560] truncate">{person.bio}</p>
+                                <p className="text-[11px] text-[var(--color-text-muted)] truncate">{person.bio}</p>
                               )}
                             </div>
                           </Link>
@@ -468,7 +468,7 @@ function SearchResultsContent() {
                               <h4 className="text-xs sm:text-sm font-bold text-[#2C221E] truncate group-hover:text-[#2D6A4F] transition">
                                 {quest.title}
                               </h4>
-                              <p className="text-[11px] text-[#837560] truncate">{quest.location_name}</p>
+                              <p className="text-[11px] text-[var(--color-text-muted)] truncate">{quest.location_name}</p>
                               <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-[#2D6A4F]">
                                 +{quest.reward_points} pts
                               </span>
@@ -490,7 +490,7 @@ function SearchResultsContent() {
       {/* 5. Results Mode: Single Type Paginated View */}
       {isProcessable && !loading && !error && activeTab !== 'all' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between px-2 text-xs font-bold text-[#837560]">
+          <div className="flex items-center justify-between px-2 text-xs font-bold text-[var(--color-text-muted)]">
             <span>
               {totalMatches !== undefined ? `${totalMatches} matches found` : 'Results'}
             </span>
@@ -498,11 +498,11 @@ function SearchResultsContent() {
 
           {tabItems.length === 0 ? (
             <div className="rounded-3xl border border-[#E3DFD5] bg-white p-10 text-center space-y-2 shadow-xs">
-              <Compass className="h-8 w-8 text-[#837560] mx-auto" />
+              <Compass className="h-8 w-8 text-[var(--color-text-muted)] mx-auto" />
               <h3 className="text-base font-bold text-[#2C221E]">
                 No {activeTab} matched &ldquo;{normalized}&rdquo;
               </h3>
-              <p className="text-xs text-[#837560] max-w-sm mx-auto">
+              <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto">
                 Try switching to the &ldquo;All&rdquo; tab or searching for another keyword.
               </p>
             </div>
@@ -532,12 +532,12 @@ function SearchResultsContent() {
                         <h4 className="text-sm font-bold text-[#2C221E] truncate group-hover:text-[#2D6A4F] transition">
                           {place.name}
                         </h4>
-                        <p className="text-xs text-[#837560] truncate">{place.municipality}</p>
+                        <p className="text-xs text-[var(--color-text-muted)] truncate">{place.municipality}</p>
                         <span className="inline-block rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-[#582F0E] uppercase">
                           {place.category.replace('_', ' ')}
                         </span>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-[#837560]/70 shrink-0" />
+                      <ArrowRight className="h-4 w-4 text-[var(--color-text-muted)]/70 shrink-0" />
                     </Link>
                   );
                 }
@@ -573,13 +573,13 @@ function SearchResultsContent() {
                           )}
                         </div>
                         {person.status_text && (
-                          <p className="text-xs text-[#837560] truncate">{person.status_text}</p>
+                          <p className="text-xs text-[var(--color-text-muted)] truncate">{person.status_text}</p>
                         )}
                         {person.bio && !person.status_text && (
-                          <p className="text-xs text-[#837560] truncate">{person.bio}</p>
+                          <p className="text-xs text-[var(--color-text-muted)] truncate">{person.bio}</p>
                         )}
                       </div>
-                      <ArrowRight className="h-4 w-4 text-[#837560]/70 shrink-0" />
+                      <ArrowRight className="h-4 w-4 text-[var(--color-text-muted)]/70 shrink-0" />
                     </Link>
                   );
                 }
@@ -599,12 +599,12 @@ function SearchResultsContent() {
                         <h4 className="text-sm font-bold text-[#2C221E] truncate group-hover:text-[#2D6A4F] transition">
                           {quest.title}
                         </h4>
-                        <p className="text-xs text-[#837560] truncate">{quest.location_name}</p>
+                        <p className="text-xs text-[var(--color-text-muted)] truncate">{quest.location_name}</p>
                         <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-[#2D6A4F]">
                           +{quest.reward_points} pts
                         </span>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-[#837560]/70 shrink-0" />
+                      <ArrowRight className="h-4 w-4 text-[var(--color-text-muted)]/70 shrink-0" />
                     </Link>
                   );
                 }
@@ -645,7 +645,7 @@ export default function SearchPage() {
     <Navigation>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-5xl p-12 text-center text-xs font-bold text-[#837560]">
+          <div className="mx-auto max-w-5xl p-12 text-center text-xs font-bold text-[var(--color-text-muted)]">
             <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-[#2D6A4F]" />
             <span>Loading search...</span>
           </div>

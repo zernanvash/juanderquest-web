@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { MobileGuard } from '@/components/MobileGuard';
@@ -6,6 +7,9 @@ import { CookieConsent } from '@/components/CookieConsent';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { StickyMobileCta } from '@/components/StickyMobileCta';
 import { WalletAccessGate } from '@/components/WalletAccessGate';
+
+// Plan 126e: self-hosted by next/font (no render-blocking Google Fonts @import); globals.css font stacks use --font-jakarta.
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-jakarta' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://juanderquest.app'),
@@ -21,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full antialiased overflow-x-hidden">
+    <html lang="en" className={`${jakarta.variable} h-full antialiased overflow-x-hidden`}>
       <body className="min-h-full flex flex-col bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] selection:bg-[var(--color-brand-accent)]/30 overflow-x-hidden">
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <AuthProvider>

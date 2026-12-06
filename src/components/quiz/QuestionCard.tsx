@@ -72,7 +72,7 @@ export function QuestionCard({
               </span>
             )}
           </div>
-          <span className="hidden sm:inline text-[11px] text-[#837560]">Keys 1–4 to choose, Enter to continue</span>
+          <span className="hidden sm:inline text-[11px] text-[var(--color-text-muted)]">Keys 1–4 to choose, Enter to continue</span>
         </div>
 
         {mediaUrl && (
@@ -129,7 +129,7 @@ export function QuestionCard({
                       ? 'bg-stone-200 text-stone-400'
                       : isSelected
                       ? 'bg-[#2D6A4F] text-white'
-                      : 'bg-white border border-[#E3DFD5] text-[#837560]'
+                      : 'bg-white border border-[#E3DFD5] text-[var(--color-text-muted)]'
                   }`}
                   aria-hidden="true"
                 >

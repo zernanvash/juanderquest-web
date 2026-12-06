@@ -364,7 +364,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                             <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-black uppercase text-[#2D6A4F]">
                               Public Traveler
                             </span>
-                            <span className="text-[#837560]">•</span>
+                            <span className="text-[var(--color-text-muted)]">•</span>
                             <button
                               type="button"
                               onClick={() => setModalType('followers')}
@@ -372,7 +372,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                             >
                               <strong className="text-[#2D6A4F]">{profile.follower_count || 0}</strong> followers
                             </button>
-                            <span className="text-[#837560]">•</span>
+                            <span className="text-[var(--color-text-muted)]">•</span>
                             <button
                               type="button"
                               onClick={() => setModalType('following')}
@@ -446,23 +446,23 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                       </div>
                       <div className="divide-y divide-[#F2EFE9] text-xs">
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Base Region</span>
+                          <span className="text-[var(--color-text-muted)]">Base Region</span>
                           <span className="font-bold text-[#2C221E]">Pangasinan, Region 1</span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Verification Engine</span>
+                          <span className="text-[var(--color-text-muted)]">Verification Engine</span>
                           <span className="font-bold text-[#2D6A4F] flex items-center gap-1">
                             <Check className="w-3 h-3" /> Haversine GPS (&le;100m)
                           </span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Explorer Status</span>
+                          <span className="text-[var(--color-text-muted)]">Explorer Status</span>
                           <span className="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">
                             Active &amp; Verified
                           </span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Joined JuanDerQuest</span>
+                          <span className="text-[var(--color-text-muted)]">Joined JuanDerQuest</span>
                           <span className="font-bold text-[#2C221E]">{joinedYear}</span>
                         </div>
                       </div>
@@ -539,7 +539,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition capitalize cursor-pointer ${
                                 badgeFilterTab === tab
                                   ? 'bg-[var(--color-brand-primary)] text-white shadow-2xs'
-                                  : 'text-[#837560] hover:text-[#2C221E]'
+                                  : 'text-[var(--color-text-muted)] hover:text-[#2C221E]'
                               }`}
                             >
                               {tab === 'all' ? 'All' : tab === 'nft' ? 'Featured' : tab === 'civic' ? 'Civic' : 'Eco-Quests'}
@@ -582,7 +582,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                               <h4 className="text-xs sm:text-sm font-black text-[#2C221E] group-hover:text-[#2D6A4F] transition truncate">
                                 {badge.name}
                               </h4>
-                              <p className="text-[11px] text-[#837560] line-clamp-2 mt-1 leading-relaxed">
+                              <p className="text-[11px] text-[var(--color-text-muted)] line-clamp-2 mt-1 leading-relaxed">
                                 {badge.description}
                               </p>
                             </div>
@@ -644,7 +644,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                 <h4 className="text-xs font-black text-[#2C221E] group-hover:text-[#2D6A4F] transition truncate">
                                   {badge.name}
                                 </h4>
-                                <span className="text-[10px] text-[#837560] capitalize font-medium">
+                                <span className="text-[10px] text-[var(--color-text-muted)] capitalize font-medium">
                                   {badge.rarity}
                                 </span>
                               </div>
@@ -793,7 +793,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                             </span>
                             {myProfile && (
                               <>
-                                <span className="text-[#837560]">•</span>
+                                <span className="text-[var(--color-text-muted)]">•</span>
                                 <button
                                   type="button"
                                   onClick={() => setModalType('followers')}
@@ -801,7 +801,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                 >
                                   <strong className="text-[var(--color-brand-primary)]">{myProfile.follower_count}</strong> followers
                                 </button>
-                                <span className="text-[#837560]">•</span>
+                                <span className="text-[var(--color-text-muted)]">•</span>
                                 <button
                                   type="button"
                                   onClick={() => setModalType('following')}
@@ -905,23 +905,23 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                       </div>
                       <div className="divide-y divide-[#F2EFE9] text-xs">
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Base Region</span>
+                          <span className="text-[var(--color-text-muted)]">Base Region</span>
                           <span className="font-bold text-[#2C221E]">Pangasinan, Region 1</span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Verification Engine</span>
+                          <span className="text-[var(--color-text-muted)]">Verification Engine</span>
                           <span className="font-bold text-[#2D6A4F] flex items-center gap-1">
                             <Check className="w-3 h-3" /> Haversine GPS (&le;100m)
                           </span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Profile Visibility</span>
+                          <span className="text-[var(--color-text-muted)]">Profile Visibility</span>
                           <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${myProfile?.is_public ? 'text-emerald-800 bg-emerald-50' : 'text-stone-700 bg-stone-100'}`}>
                             {myProfile?.is_public ? 'Public to Travelers' : 'Private'}
                           </span>
                         </div>
                         <div className="py-2.5 flex items-center justify-between">
-                          <span className="text-[#837560]">Joined JuanDerQuest</span>
+                          <span className="text-[var(--color-text-muted)]">Joined JuanDerQuest</span>
                           <span className="font-bold text-[#2C221E]">{joinedYear}</span>
                         </div>
                       </div>
@@ -1023,7 +1023,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition capitalize cursor-pointer ${
                                 badgeFilterTab === tab
                                   ? 'bg-[var(--color-brand-primary)] text-white shadow-2xs'
-                                  : 'text-[#837560] hover:text-[#2C221E]'
+                                  : 'text-[var(--color-text-muted)] hover:text-[#2C221E]'
                               }`}
                             >
                               {tab === 'all' ? 'All' : tab === 'nft' ? 'Featured' : tab === 'civic' ? 'Civic' : 'Eco-Quests'}
@@ -1077,7 +1077,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                 <h4 className="text-xs sm:text-sm font-black text-[#2C221E] group-hover:text-[#2D6A4F] transition truncate">
                                   {badge.name}
                                 </h4>
-                                <p className="text-[11px] text-[#837560] line-clamp-2 mt-1 leading-relaxed">
+                                <p className="text-[11px] text-[var(--color-text-muted)] line-clamp-2 mt-1 leading-relaxed">
                                   {isUnlocked ? badge.description : badge.howToEarn || badge.description}
                                 </p>
                               </div>
@@ -1088,7 +1088,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                     <Check className="w-3 h-3 text-emerald-600" /> Active on Nametag
                                   </span>
                                 ) : (
-                                  <span className="text-[#837560]">
+                                  <span className="text-[var(--color-text-muted)]">
                                     {isUnlocked ? 'Tap to pin' : 'How to unlock'}
                                   </span>
                                 )}
@@ -1154,7 +1154,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                     {badge.name}
                                   </h4>
                                   <div className="flex items-center gap-1 text-[10px]">
-                                    <span className="text-[#837560] capitalize font-medium">
+                                    <span className="text-[var(--color-text-muted)] capitalize font-medium">
                                       {badge.rarity}
                                     </span>
                                     {isPinned && (
@@ -1363,7 +1363,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                 <div className="bg-[#FAF9F5] p-3.5 rounded-2xl border border-[#E3DFD5] space-y-2 text-xs text-[#582F0E]">
                   <p className="leading-relaxed">{selectedBadgeModal.description}</p>
                   {selectedBadgeModal.howToEarn && (
-                    <p className="text-[11px] text-[#837560] pt-2 border-t border-[#E3DFD5]/70">
+                    <p className="text-[11px] text-[var(--color-text-muted)] pt-2 border-t border-[#E3DFD5]/70">
                       <strong className="text-[#582F0E]">How to earn:</strong> {selectedBadgeModal.howToEarn}
                     </p>
                   )}

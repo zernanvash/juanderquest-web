@@ -144,7 +144,7 @@ export const ProfileTabGlider: React.FC<ProfileTabGliderProps> = ({
             } ${
               isActive
                 ? 'text-white bg-[var(--color-brand-primary)] sm:bg-transparent'
-                : 'text-[#837560] hover:text-[#2C221E] hover:bg-stone-50'
+                : 'text-[var(--color-text-muted)] hover:text-[#2C221E] hover:bg-stone-50'
             }`}
           >
             {tab.icon}

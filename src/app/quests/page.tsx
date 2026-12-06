@@ -476,7 +476,7 @@ function QuestsContent() {
           ) : activeTab === 'trails' ? (
             /* Ongoing Eco-Quests Grid - Responsive 3 Columns */
             filteredQuests.length === 0 && practiceQuests.length === 0 ? (
-              <div className="bg-white p-12 rounded-2xl border border-[#E3DFD5] text-center text-xs text-[#837560] shadow-xs">
+              <div className="bg-white p-12 rounded-2xl border border-[#E3DFD5] text-center text-xs text-[var(--color-text-muted)] shadow-xs">
                 No Eco-Quests match your filter.
               </div>
             ) : (
@@ -532,7 +532,7 @@ function QuestsContent() {
           ) : (
             /* Event Campaigns & Pre-Events Grid - Responsive 3 Columns */
             filteredCampaigns.length === 0 ? (
-              <div className="bg-white p-12 rounded-2xl border border-[#E3DFD5] text-center text-xs text-[#837560] shadow-xs">
+              <div className="bg-white p-12 rounded-2xl border border-[#E3DFD5] text-center text-xs text-[var(--color-text-muted)] shadow-xs">
                 No event campaigns match your filter.
               </div>
             ) : (

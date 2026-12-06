@@ -40,7 +40,6 @@ import { getLocalLikedSpots, toggleSpotLike } from '@/lib/api';
 import { DestinationBadgeList, UserNametag, UserBadgesRow } from '@/components/Badges';
 import {
   getSampleDestinationBadges,
-  SAMPLE_USER_BADGES,
   getActiveNametagBadges,
 } from '@/lib/badges';
 
@@ -49,17 +48,13 @@ import { getCategoryIllustrationUrl } from '@/components/DestinationMedia';
 import { MissionPill } from '@/components/MissionPill';
 import { useMissionHighlight } from '@/lib/mission-guidance';
 
-function getAuthorBadges(spotId: string, authorName: string, currentUser?: { displayName?: string }) {
+// Plan 126e: no badges invented from a name hash. Only the signed-in traveler's own equipped
+// nametag badges are shown; other authors show none until the API sends real badges.
+function getAuthorBadges(authorName: string, currentUser?: { displayName?: string }) {
   if (currentUser?.displayName && authorName.toLowerCase() === currentUser.displayName.toLowerCase()) {
     return getActiveNametagBadges();
   }
-  let hash = 0;
-  for (let i = 0; i < authorName.length; i++) {
-    hash = (hash << 5) - hash + authorName.charCodeAt(i);
-    hash |= 0;
-  }
-  const idx = Math.abs(hash) % SAMPLE_USER_BADGES.length;
-  return [SAMPLE_USER_BADGES[idx]];
+  return [];
 }
 
 export default function ExplorePage() {
@@ -187,7 +182,7 @@ export default function ExplorePage() {
           </div>
           <Link href={appRoutes.spot(topHeroSpot.id)} className="block space-y-1">
             <h4 className="text-xs font-bold text-[#2C221E]">{topHeroSpot.name}</h4>
-            <p className="text-[10px] text-[#837560]">{topHeroSpot.municipality}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{topHeroSpot.municipality}</p>
           </Link>
         </div>
       )}
@@ -202,20 +197,20 @@ export default function ExplorePage() {
             <h3 className="text-xs font-black text-[#582F0E] uppercase tracking-wider">
               Community Scouts
             </h3>
-            <span className="text-[10px] font-bold text-[#837560]">Public Travelers</span>
+            <span className="text-xs font-bold text-[var(--color-text-muted)]">Public Travelers</span>
           </div>
         </div>
 
         {loadingScouts ? (
           <div className="py-4 text-center">
-            <span className="text-xs text-[#837560]">Loading scouts...</span>
+            <span className="text-xs text-[var(--color-text-muted)]">Loading scouts…</span>
           </div>
         ) : scoutError ? (
           <p role="alert" className="py-3 text-xs text-red-800">{scoutError}</p>
         ) : scouts.length === 0 ? (
           <div className="py-3 text-center px-2 space-y-1">
             <p className="text-xs font-bold text-[#582F0E]">No public scouts yet</p>
-            <p className="text-[10px] text-[#837560]">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Enable your public profile in settings to appear here.
             </p>
           </div>
@@ -253,15 +248,15 @@ export default function ExplorePage() {
                           size="xs"
                           enablePreviewModal={false}
                         />
-                        {profile.is_test && <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-900">Fictional</span>}
+                        {profile.is_test && <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">Fictional</span>}
                       </div>
-                      <span className="block truncate text-[10px] text-[#837560]">
+                      <span className="block truncate text-xs text-[var(--color-text-muted)]">
                         {profile.handle ? `@${profile.handle} · ` : ''}
                         {profile.scout_reputation ?? 0} Rep
                       </span>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold text-[#2D6A4F] group-hover:translate-x-0.5 transition-transform">
+                  <span className="text-xs font-bold text-[#2D6A4F] group-hover:translate-x-0.5 transition-transform">
                     →
                   </span>
                 </Link>
@@ -276,12 +271,12 @@ export default function ExplorePage() {
         <div className="p-3 space-y-2.5">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-[9px] font-black uppercase tracking-wider text-[#B45309]">
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#B45309]">
                 Itinerary Planning
               </span>
               <h4 className="text-xs font-black text-[#582F0E]">Saved</h4>
             </div>
-            <Link href="/saved" className="text-[10px] font-bold text-[#2D6A4F] hover:underline">
+            <Link href="/saved" className="text-xs font-bold text-[#2D6A4F] hover:underline">
               Library ({savedLibrary.spots.length}) →
             </Link>
           </div>
@@ -300,7 +295,7 @@ export default function ExplorePage() {
                   <p className="truncate text-xs font-black text-[#2C221E] group-hover:text-[#2D6A4F] transition">
                     {spot.name}
                   </p>
-                  <p className="flex items-center gap-1 text-[10px] text-[#837560]">
+                  <p className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
                     <MapPin className="h-2.5 w-2.5 text-[#2D6A4F]" />
                     {spot.municipality}
                   </p>
@@ -481,7 +476,7 @@ export default function ExplorePage() {
                       <div className="px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 space-y-2">
                         {isFeaturedHero && (
                           <div className="flex flex-wrap items-center gap-2 border-b border-amber-100 pb-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--color-brand-primary)]">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-[var(--color-brand-primary)]">
                               <Sparkles className="h-3 w-3 text-[#FFB703]" />
                               Featured Destination
                             </span>
@@ -499,7 +494,7 @@ export default function ExplorePage() {
                             <span>Shared by</span>
                             <UserNametag
                               displayName={displayAuthorName}
-                              badges={getAuthorBadges(spot.id, displayAuthorName, user ?? undefined)}
+                              badges={getAuthorBadges(displayAuthorName, user ?? undefined)}
                               size="md"
                             />
                           </span>
@@ -517,7 +512,7 @@ export default function ExplorePage() {
                             <button
                               type="button"
                               onClick={() => setReportingSpot({ id: spot.id, name: spot.name })}
-                              className="inline-flex items-center justify-center p-1 rounded text-[#837560] hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition cursor-pointer"
+                              className="inline-flex items-center justify-center p-1 rounded text-[var(--color-text-muted)] hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition cursor-pointer"
                               title="Report inaccurate info, hazard, or inappropriate post"
                               aria-label={`Report post for ${spot.name}`}
                             >
@@ -539,7 +534,7 @@ export default function ExplorePage() {
                                 )}
                               </h2>
                               {spot.isTest && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
                                   Alpha
                                 </span>
                               )}
@@ -562,7 +557,7 @@ export default function ExplorePage() {
                         {topRecommendationReason && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Recommendation signals">
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FAF9F5] text-[10px] font-bold text-[#6C584C] border border-[#E8E5DE]"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FAF9F5] text-xs font-bold text-[#6C584C] border border-[#E8E5DE]"
                             >
                               <Sparkles className="w-2.5 h-2.5 text-[#D4A373] shrink-0" />
                               <span>{topRecommendationReason}</span>
@@ -601,7 +596,7 @@ export default function ExplorePage() {
                             aria-hidden="true"
                             className="w-full h-full object-cover opacity-85"
                           />
-                          <span className="absolute right-3 bottom-1.5 px-2 py-0.5 rounded-full bg-stone-950/65 text-white text-[10px] font-bold">
+                          <span className="absolute right-3 bottom-1.5 px-2 py-0.5 rounded-full bg-stone-950/65 text-white text-xs font-bold">
                             {categoryLabel(spot.category)} · Explore →
                           </span>
                         </Link>
@@ -641,7 +636,7 @@ export default function ExplorePage() {
                               className={`w-5 h-5 ${
                                 isSaved('spots', spot.id)
                                   ? 'fill-current text-[#B45309]'
-                                  : 'text-[#837560]'
+                                  : 'text-[var(--color-text-muted)]'
                               }`}
                             />
                           </button>
@@ -666,7 +661,7 @@ export default function ExplorePage() {
                 {/* Automatically observed inside the independent feed scroll pane. */}
                   <div ref={sentinelRef} className="pt-2 text-center" aria-live="polite">
                     {error && <p className="text-sm text-[#BC4749] mb-2">{error}</p>}
-                    {!hasMore && !error && !loadingMore && <p className="text-sm text-[#837560] mb-2">You&apos;re caught up. Checking for new posts…</p>}
+                    {!hasMore && !error && !loadingMore && <p className="text-sm text-[var(--color-text-muted)] mb-2">You&apos;re caught up. Checking for new posts…</p>}
                     {(hasMore || error || loadingMore) && <button
                       type="button"
                       onClick={handleLoadMore}
@@ -674,7 +669,7 @@ export default function ExplorePage() {
                       className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-white hover:bg-[#FAF9F5] border border-[#E3DFD5] hover:border-[#2D6A4F] text-xs font-extrabold text-[#582F0E] transition shadow-2xs cursor-pointer min-h-[44px]"
                     >
                       {loadingMore
-                        ? 'Loading more destinations...'
+                        ? 'Loading more destinations…'
                         : expired ? 'Refresh feed' : error ? 'Try again' : 'Load more posts'}
                     </button>}
                   </div>

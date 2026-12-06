@@ -206,7 +206,7 @@ export default function QuestDetailClient() {
                       <h2 className="text-sm font-bold text-[#582F0E] uppercase tracking-wider">
                         Checkpoint Map Preview
                       </h2>
-                      <p className="text-xs text-[#837560] mt-0.5">
+                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
                         Target location in {quest.locationName}. Tap the map to explore.
                       </p>
                     </div>

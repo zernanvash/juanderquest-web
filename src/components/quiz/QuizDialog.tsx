@@ -126,7 +126,7 @@ export function QuizDialog({ quizId, onClose, onPassed }: QuizDialogProps) {
           {loading && (
             <div className="py-12 text-center space-y-3" role="status">
               <div className="w-8 h-8 border-2 border-[#2D6A4F]/20 border-t-[#2D6A4F] rounded-full animate-spin mx-auto" />
-              <p className="text-xs text-[#837560]">Loading quiz…</p>
+              <p className="text-xs text-[var(--color-text-muted)]">Loading quiz…</p>
             </div>
           )}
           {!loading && (error || !quiz) && (

@@ -67,7 +67,7 @@ export function TravelerPreview({
   return (
     <div className="p-5 rounded-3xl bg-[#FAF9F5] border border-[#E3DFD5] shadow-xs space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase tracking-wider text-[#837560]">
+        <span className="text-[10px] font-black uppercase tracking-wider text-[var(--color-text-muted)]">
           Traveler Live Preview
         </span>
         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">

@@ -478,7 +478,7 @@ export const Navigation: React.FC<{
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E76F51] text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E76F51] text-white text-xs font-black flex items-center justify-center shadow-xs">
                   {unreadCount}
                 </span>
               )}
@@ -496,7 +496,7 @@ export const Navigation: React.FC<{
                     <Bell className="w-4 h-4 text-[var(--color-brand-primary)]" />
                     <span className="text-xs font-extrabold text-[var(--color-brand-brown)]">Notifications &amp; Activity</span>
                     {unreadCount > 0 && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#E76F51]/10 text-[#E76F51]">
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[#E76F51]/10 text-[#E76F51]">
                         {unreadCount} new
                       </span>
                     )}
@@ -505,19 +505,19 @@ export const Navigation: React.FC<{
                     <button
                       type="button"
                       onClick={handleMarkAllAsRead}
-                      className="text-[10px] font-bold text-[var(--color-brand-primary)] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline cursor-pointer"
                     >
                       Mark all read
                     </button>
                   )}
                 </div>
 
-                <div className="divide-y divide-[var(--color-border-default)]/60 max-h-72 overflow-y-auto my-1">
+                <div className="divide-y divide-[var(--color-border-default)]/60 max-h-72 overflow-y-auto overscroll-contain my-1">
                   {allNotifications.length === 0 ? (
                     <div className="py-6 text-center text-stone-400">
                       <Bell className="w-6 h-6 mx-auto mb-1 text-stone-300" />
                       <p className="text-xs font-semibold">No recent activity</p>
-                      <p className="text-[10px] text-stone-400 mt-0.5">Explore destinations or complete quests to see updates here.</p>
+                      <p className="text-xs text-stone-400 mt-0.5">Explore destinations or complete quests to see updates here.</p>
                     </div>
                   ) : (
         allNotifications.map((item) => (
@@ -548,7 +548,7 @@ export const Navigation: React.FC<{
                           <p className="text-[11px] text-[var(--color-text-muted)] line-clamp-2 mt-0.5 leading-tight">
                             {item.description}
                           </p>
-                          <span className="text-[9px] text-stone-400 block mt-1 font-mono">{item.time}</span>
+                          <span className="text-xs text-stone-400 block mt-1 font-mono">{item.time}</span>
                         </div>
                       </Link>
                     ))
@@ -567,7 +567,7 @@ export const Navigation: React.FC<{
                   <Link
                     href="/settings"
                     onClick={() => setIsNotificationsOpen(false)}
-                    className="text-[10px] text-stone-400 hover:text-stone-700"
+                    className="text-xs text-stone-400 hover:text-stone-700"
                   >
                     Settings
                   </Link>
@@ -601,7 +601,7 @@ export const Navigation: React.FC<{
         {/* Persistent Desktop Left Navigation Sidebar */}
         <aside
           aria-label="Sidebar Navigation"
-          className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border-default)] bg-white/95 backdrop-blur-md sticky top-0 h-dvh z-30 transition-all duration-300 ease-in-out select-none ${
+          className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border-default)] bg-white/95 backdrop-blur-md sticky top-0 h-dvh z-30 transition-[width] duration-300 ease-in-out select-none ${
             isDesktopDrawerCollapsed ? 'w-[72px]' : 'w-64 xl:w-72'
           }`}
         >
@@ -689,7 +689,7 @@ export const Navigation: React.FC<{
                 )}
               </div>
               {!isDesktopDrawerCollapsed && unreadCount > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#E76F51]/15 text-[#E76F51]">
+                <span className="text-xs font-bold px-1.5 py-0.2 rounded-full bg-[#E76F51]/15 text-[#E76F51]">
                   {unreadCount}
                 </span>
               )}
@@ -711,19 +711,19 @@ export const Navigation: React.FC<{
                     <button
                       type="button"
                       onClick={handleMarkAllAsRead}
-                      className="text-[10px] font-bold text-[var(--color-brand-primary)] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline cursor-pointer"
                     >
                       Mark all read
                     </button>
                   )}
                 </div>
 
-                <div className="divide-y divide-[var(--color-border-default)]/60 max-h-72 overflow-y-auto my-1">
+                <div className="divide-y divide-[var(--color-border-default)]/60 max-h-72 overflow-y-auto overscroll-contain my-1">
                   {allNotifications.length === 0 ? (
                     <div className="py-6 text-center text-stone-400">
                       <Bell className="w-6 h-6 mx-auto mb-1 text-stone-300" />
                       <p className="text-xs font-semibold">No recent activity</p>
-                      <p className="text-[10px] text-stone-400 mt-0.5">Explore destinations or complete quests to see updates here.</p>
+                      <p className="text-xs text-stone-400 mt-0.5">Explore destinations or complete quests to see updates here.</p>
                     </div>
                   ) : (
                     allNotifications.map((item) => (
@@ -754,7 +754,7 @@ export const Navigation: React.FC<{
                           <p className="text-[11px] text-[var(--color-text-muted)] line-clamp-2 mt-0.5 leading-tight">
                             {item.description}
                           </p>
-                          <span className="text-[9px] text-stone-400 block mt-1 font-mono">{item.time}</span>
+                          <span className="text-xs text-stone-400 block mt-1 font-mono">{item.time}</span>
                         </div>
                       </Link>
                     ))
@@ -773,7 +773,7 @@ export const Navigation: React.FC<{
                   <Link
                     href="/settings"
                     onClick={() => setIsNotificationsOpen(false)}
-                    className="text-[10px] text-stone-400 hover:text-stone-700"
+                    className="text-xs text-stone-400 hover:text-stone-700"
                   >
                     Settings
                   </Link>
@@ -790,7 +790,7 @@ export const Navigation: React.FC<{
                 className={groupIndex > 0 ? 'mt-3 border-t border-[var(--color-border-default)]/50 pt-2' : ''}
               >
                 {group.label && !isDesktopDrawerCollapsed && (
-                  <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+                  <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
                     {group.label}
                   </p>
                 )}
@@ -810,7 +810,7 @@ export const Navigation: React.FC<{
                         title={isDesktopDrawerCollapsed ? item.label : undefined}
                         aria-label={item.label}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`group relative flex items-center rounded-xl transition-all duration-150 cursor-pointer ${
+                        className={`group relative flex items-center rounded-xl transition-[background-color,color,padding] duration-150 cursor-pointer ${
                           isDesktopDrawerCollapsed
                             ? 'justify-center h-11 w-full'
                             : 'px-3 py-2.5 gap-3'
@@ -845,7 +845,7 @@ export const Navigation: React.FC<{
                             </div>
                             {item.flair && (
                               <span
-                                className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
+                                className={`text-[11px] font-black uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
                                   isActive
                                     ? 'bg-white/20 text-white'
                                     : 'bg-[var(--color-bg-subtle)] text-[var(--color-brand-brown)] border border-[var(--color-border-default)]'
@@ -897,7 +897,7 @@ export const Navigation: React.FC<{
                       <p className="text-xs font-bold text-[var(--color-brand-brown)] group-hover:text-[var(--color-brand-primary)] truncate">
                         <DisplayName name={user.displayName} title={user.cosmetics?.title} nameColor={user.cosmetics?.nameColor} />
                       </p>
-                      <p className="text-[10px] text-[var(--color-brand-primary)] font-semibold truncate">
+                      <p className="text-xs text-[var(--color-brand-primary)] font-semibold truncate">
                         Level {currentLevel} · {currentPoints.toLocaleString()} XP
                       </p>
                     </div>
@@ -918,7 +918,7 @@ export const Navigation: React.FC<{
                     >
                       <div className="h-full rounded-full bg-[var(--color-brand-accent)] transition-[width] duration-500" style={{ width: `${((currentPoints % 50) / 50) * 100}%` }} />
                     </div>
-                    <p className="mt-1.5 text-[10px] text-[var(--color-text-muted)]">
+                    <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
                       {50 - (currentPoints % 50)} XP to Level {currentLevel + 1}
                     </p>
                   </>
@@ -1026,7 +1026,7 @@ export const Navigation: React.FC<{
             role="dialog"
             aria-modal="true"
             aria-label="Navigation drawer"
-            className="ml-auto h-full w-[min(20rem,85vw)] bg-white p-5 sm:p-6 shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200"
+            className="ml-auto h-full w-[min(20rem,85vw)] bg-white p-5 sm:p-6 shadow-2xl flex flex-col justify-between overflow-y-auto overscroll-contain animate-in slide-in-from-right duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
@@ -1060,12 +1060,12 @@ export const Navigation: React.FC<{
                           <DisplayName name={user.displayName} title={user.cosmetics?.title} nameColor={user.cosmetics?.nameColor} />
                         </div>
                         {user.role === 'admin' && (
-                          <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-700 border border-amber-500/30 shrink-0">
+                          <span className="text-[11px] font-black uppercase px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-700 border border-amber-500/30 shrink-0">
                             Admin
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-[var(--color-text-muted)] truncate font-mono">
+                      <div className="text-xs text-[var(--color-text-muted)] truncate font-mono">
                         {user.handle ? `@${user.handle.replace(/^@/, '')}` : 'Traveler'}
                       </div>
                     </div>
@@ -1079,7 +1079,7 @@ export const Navigation: React.FC<{
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-[var(--color-text-muted)]">Passport stamps</span>
+                    <span className="text-xs text-[var(--color-text-muted)]">Passport stamps</span>
                     <StampBalanceChip />
                   </div>
                   <div className="mt-2 pt-2 border-t border-[var(--color-border-default)]/40 flex items-center justify-between text-[11px]">
@@ -1113,7 +1113,7 @@ export const Navigation: React.FC<{
                           <ShieldCheck className="w-4 h-4 text-amber-700" />
                           <span>Admin Control Room</span>
                         </div>
-                        <span className="text-[10px] text-amber-700 font-extrabold uppercase">Launch ↗</span>
+                        <span className="text-[11px] text-amber-700 font-extrabold uppercase">Launch ↗</span>
                       </a>
                     </div>
                   )}
@@ -1172,7 +1172,7 @@ export const Navigation: React.FC<{
                     className={groupIndex > 0 ? 'mt-3 border-t border-[var(--color-border-default)]/50 pt-2' : ''}
                   >
                     {group.label && (
-                      <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+                      <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
                         {group.label}
                       </p>
                     )}
@@ -1213,7 +1213,7 @@ export const Navigation: React.FC<{
                             </div>
                             {item.flair && (
                               <span
-                                className={`text-[10px] px-2 py-0.5 rounded-full ${
+                                className={`text-xs px-2 py-0.5 rounded-full ${
                                   isActive ? 'bg-white/20 text-white' : 'bg-[var(--color-bg-subtle)] text-[var(--color-brand-accent-dark)]'
                                 }`}
                               >
@@ -1258,7 +1258,7 @@ export const Navigation: React.FC<{
             role="dialog"
             aria-modal="true"
             aria-label={sidePanelTitle}
-            className="ml-auto h-full w-[min(22rem,88vw)] bg-white p-5 shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200"
+            className="ml-auto h-full w-[min(22rem,88vw)] bg-white p-5 shadow-2xl flex flex-col justify-between overflow-y-auto overscroll-contain animate-in slide-in-from-right duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
@@ -1271,7 +1271,7 @@ export const Navigation: React.FC<{
                     <h3 className="font-black text-sm text-[var(--color-brand-brown)] leading-tight">
                       {sidePanelTitle}
                     </h3>
-                    <p className="text-[10px] text-[var(--color-text-muted)]">Page Discovery &amp; Shortcuts</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">Page Discovery &amp; Shortcuts</p>
                   </div>
                 </div>
                 <button

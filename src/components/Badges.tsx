@@ -271,7 +271,7 @@ export const BadgePreviewModal: React.FC<BadgePreviewModalProps> = ({
 
       {/* Verification Footnote */}
       {userBadge?.tokenId && (
-        <div className="pt-1.5 border-t border-[#F2EFE9] flex items-center justify-between text-[10px] text-[#837560]">
+        <div className="pt-1.5 border-t border-[#F2EFE9] flex items-center justify-between text-[10px] text-[var(--color-text-muted)]">
           <span>Badge ID</span>
           <span className="font-mono font-bold text-[#2D6A4F]">{userBadge.tokenId}</span>
         </div>

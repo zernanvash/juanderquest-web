@@ -126,7 +126,7 @@ export function UserProfileView({ profile }: UserProfileViewProps) {
                       className="inline-flex items-center gap-1 text-[#2C221E] hover:text-[#2D6A4F] font-bold hover:underline transition touch-manipulation min-h-[32px]"
                     >
                       <span className="text-[#2D6A4F]">{followerCount}</span>
-                      <span className="text-[#837560]">Followers</span>
+                      <span className="text-[var(--color-text-muted)]">Followers</span>
                     </button>
                     <span className="text-[#E3DFD5]">·</span>
                     <button
@@ -135,7 +135,7 @@ export function UserProfileView({ profile }: UserProfileViewProps) {
                       className="inline-flex items-center gap-1 text-[#2C221E] hover:text-[#2D6A4F] font-bold hover:underline transition touch-manipulation min-h-[32px]"
                     >
                       <span className="text-[#2D6A4F]">{followingCount}</span>
-                      <span className="text-[#837560]">Following</span>
+                      <span className="text-[var(--color-text-muted)]">Following</span>
                     </button>
                   </div>
                 </div>
@@ -159,7 +159,7 @@ export function UserProfileView({ profile }: UserProfileViewProps) {
                 {profile.bio}
               </p>
             ) : (
-              <p className="max-w-2xl text-xs text-[#837560] italic">
+              <p className="max-w-2xl text-xs text-[var(--color-text-muted)] italic">
                 No public biography provided yet.
               </p>
             )}
@@ -187,14 +187,14 @@ export function UserProfileView({ profile }: UserProfileViewProps) {
               <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${color}`}>
                 <Icon className="h-5 w-5" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#837560]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Activity
               </span>
             </div>
             <div>
               <div className="text-2xl font-black text-[#2C221E] tracking-tight">{value}</div>
               <div className="text-xs font-bold text-[#582F0E] mt-0.5">{label}</div>
-              <div className="text-[10px] text-[#837560] font-medium">{subtext}</div>
+              <div className="text-[10px] text-[var(--color-text-muted)] font-medium">{subtext}</div>
             </div>
           </div>
         ))}

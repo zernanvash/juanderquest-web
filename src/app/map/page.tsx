@@ -1297,7 +1297,7 @@ export default function QuestMapPage() {
                   <button
                     type="button"
                     onClick={() => handleSelectArea(activeArea)}
-                    className="px-2 py-1 rounded-lg text-[10px] font-bold text-[#2D6A4F] bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer"
+                    className="px-2 py-1 rounded-lg text-xs font-bold text-[#2D6A4F] bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer"
                     title="Re-center on this area"
                   >
                     Re-center
@@ -1412,7 +1412,7 @@ export default function QuestMapPage() {
                       <p className="text-xs font-black text-[#582F0E] truncate">
                         {'title' in selectedItem.data ? selectedItem.data.title : selectedItem.data.name}
                       </p>
-                      <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                      <p className="text-xs text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                         {'locationName' in selectedItem.data
                           ? selectedItem.data.locationName
                           : selectedItem.data.municipality}
@@ -1442,7 +1442,7 @@ export default function QuestMapPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <h2 className="text-xs font-black text-[#582F0E] truncate">{activeArea.name}</h2>
-                      <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                      <p className="text-xs text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                         {activeArea.subtitle}
                       </p>
                     </div>
@@ -1453,7 +1453,7 @@ export default function QuestMapPage() {
                       e.stopPropagation();
                       handleClearActiveArea();
                     }}
-                    className="min-h-[30px] px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#582F0E] text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="min-h-[44px] px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#582F0E] text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                     title="Reset to whole map"
                   >
                     <span>Reset</span>
@@ -1467,7 +1467,7 @@ export default function QuestMapPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xs font-black text-[#582F0E] truncate">Destination Map</h2>
-                    <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                    <p className="text-xs text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                       {quests.length + spots.length} places pinned across the Ilocos Region
                     </p>
                   </div>
@@ -1524,7 +1524,7 @@ export default function QuestMapPage() {
                     className={`flex w-10 min-h-[42px] items-center justify-center rounded-xl border transition cursor-pointer ${
                       isSaved(selectedItem.type === 'quest' ? 'quests' : 'spots', selectedItem.data.id)
                         ? 'border-amber-300 bg-amber-50 text-[#B45309]'
-                        : 'border-[#E3DFD5] bg-[#FAF9F5] text-[#837560] hover:text-[#2D6A4F]'
+                        : 'border-[#E3DFD5] bg-[#FAF9F5] text-[var(--color-text-muted)] hover:text-[#2D6A4F]'
                     }`}
                   >
                     <Bookmark
@@ -1585,7 +1585,7 @@ export default function QuestMapPage() {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-[#582F0E]">Select a pin on the map</p>
-                      <p className="text-[11px] text-[#837560] mt-0.5 leading-relaxed">
+                      <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5 leading-relaxed">
                         Tap any quest 🏆 or spot 📍 marker to view details, rewards, and sovereign navigation.
                       </p>
                     </div>
@@ -1594,7 +1594,7 @@ export default function QuestMapPage() {
 
                 {/* Map Pin Filter Chips */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#837560] px-1">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[var(--color-text-muted)] px-1">
                     Filter Map Markers
                   </span>
                   <div className="grid grid-cols-4 gap-1 bg-[#FAF9F5] p-1 rounded-xl border border-[#E3DFD5]">
@@ -1608,7 +1608,7 @@ export default function QuestMapPage() {
                         key={f.id}
                         type="button"
                         onClick={() => setFilterType(f.id as any)}
-                        className={`py-1.5 px-1 rounded-lg text-[10px] font-bold transition cursor-pointer text-center flex flex-col items-center justify-center gap-0.5 ${
+                        className={`py-1.5 px-1 rounded-lg text-xs font-bold transition cursor-pointer text-center flex flex-col items-center justify-center gap-0.5 ${
                           filterType === f.id
                             ? 'bg-[#2D6A4F] text-white shadow-xs'
                             : 'text-[#582F0E] hover:bg-white'
@@ -1616,8 +1616,8 @@ export default function QuestMapPage() {
                       >
                         <span className="truncate">{f.label}</span>
                         <span
-                          className={`text-[9px] px-1 py-0.1 rounded-full font-black ${
-                            filterType === f.id ? 'bg-white/20 text-white' : 'text-[#837560]'
+                          className={`text-xs px-1 py-0.1 rounded-full font-black ${
+                            filterType === f.id ? 'bg-white/20 text-white' : 'text-[var(--color-text-muted)]'
                           }`}
                         >
                           {f.count}
@@ -1629,11 +1629,11 @@ export default function QuestMapPage() {
 
                 {/* Accessible non-map results list: same filter semantics as the pins */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#837560] px-1">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[var(--color-text-muted)] px-1">
                     Places at a glance ({visiblePlaces.length})
                   </span>
                   {visiblePlaces.length === 0 ? (
-                    <p className="text-[11px] text-[#837560] px-1 leading-relaxed">
+                    <p className="text-[11px] text-[var(--color-text-muted)] px-1 leading-relaxed">
                       {loading
                         ? 'Loading places…'
                         : error
@@ -1655,7 +1655,7 @@ export default function QuestMapPage() {
                               <span aria-hidden="true">{type === 'quest' ? '🏆' : '📍'}</span>
                               <span className="truncate">{'title' in data ? data.title : data.name}</span>
                             </span>
-                            <span className="block text-[10px] text-[#837560] truncate mt-0.5">
+                            <span className="block text-xs text-[var(--color-text-muted)] truncate mt-0.5">
                               {'locationName' in data ? data.locationName : data.municipality}
                             </span>
                           </button>
@@ -1767,7 +1767,7 @@ export default function QuestMapPage() {
           {loading && (
             <div className="absolute top-[124px] left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-4 py-2 rounded-full border border-[#E3DFD5] shadow-md flex items-center gap-2 text-xs font-bold text-[#582F0E]">
               <RotateCw className="w-3.5 h-3.5 animate-spin text-[#2D6A4F]" />
-              <span>Loading destination markers...</span>
+              <span>Loading destination markers…</span>
             </div>
           )}
 

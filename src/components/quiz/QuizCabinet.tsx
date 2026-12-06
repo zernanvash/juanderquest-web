@@ -334,7 +334,7 @@ export function QuizCabinet({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#837560] truncate">
+        <span className="text-[11px] text-[var(--color-text-muted)] truncate">
           {quiz.destination_name}
           {quiz.municipality ? ` · ${quiz.municipality}` : ''}
         </span>
@@ -361,7 +361,7 @@ export function QuizCabinet({
 
           <HostLineBar hostName="Apo Lakay" line={welcomeLine} />
 
-          <p className="text-[11px] text-[#837560] flex items-start gap-1.5">
+          <p className="text-[11px] text-[var(--color-text-muted)] flex items-start gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#2D6A4F] shrink-0 mt-px" aria-hidden="true" />
             You need to be at {quiz.destination_name}. We check your location when you start.
           </p>

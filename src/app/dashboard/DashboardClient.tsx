@@ -367,7 +367,7 @@ export function DashboardClient() {
                       </div>
                       <div>
                         <h3 className="text-sm font-black text-[#2C221E]">{affiliateApp.business_name}</h3>
-                        <p className="text-[10px] text-[#837560]">Merchant Affiliation Application • #{affiliateApp.id}</p>
+                        <p className="text-[10px] text-[var(--color-text-muted)]">Merchant Affiliation Application • #{affiliateApp.id}</p>
                       </div>
                     </div>
 
@@ -410,7 +410,7 @@ export function DashboardClient() {
                     </div>
                     <div>
                       <h3 className="text-xs font-extrabold text-[#2C221E]">Run a Pangasinan Tourism Establishment?</h3>
-                      <p className="text-[11px] text-[#837560] mt-0.5">
+                      <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
                         Get discovered by sovereign cultural travelers along scenic coastal trails. Zero listing fees.
                       </p>
                     </div>
@@ -437,7 +437,7 @@ export function DashboardClient() {
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-[#2C221E]">Community Voting</h3>
-                      <p className="text-[10px] text-[#837560]">JuanChoice &amp; Municipal DAO</p>
+                      <p className="text-[10px] text-[var(--color-text-muted)]">JuanChoice &amp; Municipal DAO</p>
                     </div>
                   </div>
 
@@ -455,7 +455,7 @@ export function DashboardClient() {
                     <Clock className="w-3.5 h-3.5 text-[#2D6A4F]" />
                     <span>{votingStatus.notice || 'Round finalizing or between cycles.'}</span>
                   </div>
-                  <p className="text-[11px] text-[#837560] leading-relaxed">
+                  <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
                     Participation in JuanChoice rounds increases your Round Streak counter and unlocks prestigious civic explorer badges.
                   </p>
                 </div>
@@ -501,7 +501,7 @@ export function DashboardClient() {
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-[#2C221E]">Recent Activities</h3>
-                      <p className="text-[10px] text-[#837560]">Your verified proofs &amp; trails</p>
+                      <p className="text-[10px] text-[var(--color-text-muted)]">Your verified proofs &amp; trails</p>
                     </div>
                   </div>
 
@@ -520,7 +520,7 @@ export function DashboardClient() {
                     ))}
                   </div>
                 ) : recentActivities.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#837560] space-y-2">
+                  <div className="py-6 text-center text-xs text-[var(--color-text-muted)] space-y-2">
                     <History className="w-8 h-8 mx-auto text-stone-300" />
                     <p>No recent submissions yet.</p>
                     <Link
@@ -541,7 +541,7 @@ export function DashboardClient() {
                           <span className="font-bold text-[#2C221E] truncate block">
                             {act.questTitle}
                           </span>
-                          <span className="text-[10px] text-[#837560] block">
+                          <span className="text-[10px] text-[var(--color-text-muted)] block">
                             Pangasinan · {act.createdAt ? new Date(act.createdAt).toLocaleDateString() : 'Recent'}
                           </span>
                         </div>

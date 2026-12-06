@@ -372,7 +372,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
       <div className="px-4 pt-3 sm:px-5 lg:px-6 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-extrabold text-[#2C221E]">
           {isExpandedGrid ? `${monthName} ${year}` : 'Coming up in Pangasinan'}
-          <span className="ml-2 text-[10px] font-bold text-[#837560]">Today · {formatDay(today, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+          <span className="ml-2 text-[10px] font-bold text-[var(--color-text-muted)]">Today · {formatDay(today, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         </p>
         <button
           type="button"
@@ -388,7 +388,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
       {!isExpandedGrid ? (
         <div className="p-4 sm:p-5 lg:p-6 pt-3 sm:pt-3 lg:pt-3">
           {upcoming.length === 0 ? (
-            <p className="rounded-2xl border border-[#E3DFD5] bg-[#FAF9F5] p-4 text-xs text-[#837560]">No upcoming events listed yet.</p>
+            <p className="rounded-2xl border border-[#E3DFD5] bg-[#FAF9F5] p-4 text-xs text-[var(--color-text-muted)]">No upcoming events listed yet.</p>
           ) : (
             <ul className="grid grid-cols-1 md:grid-cols-3 gap-3" aria-label="Upcoming events">
               {upcoming.map((ev) => {
@@ -402,7 +402,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
                       </span>
                     </div>
                     <h3 className="text-xs font-extrabold text-[#2C221E] leading-snug">{ev.title}</h3>
-                    <p className="text-[10px] font-mono text-[#837560]">
+                    <p className="text-[10px] font-mono text-[var(--color-text-muted)]">
                       {formatDay(ev.date, { month: 'short', day: 'numeric', ...(ev.date.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })}
                       {ev.endDate ? ` – ${formatDay(ev.endDate, { month: 'short', day: 'numeric' })}` : ''}
                     </p>
@@ -467,7 +467,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
           </div>
 
           {/* Weekday Header */}
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold uppercase text-[#837560] py-0.5">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold uppercase text-[var(--color-text-muted)] py-0.5">
             <span>Sun</span>
             <span>Mon</span>
             <span>Tue</span>
@@ -538,7 +538,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
                         );
                       })}
                       {events.length > 3 && (
-                        <span className="text-[8px] font-black text-[#837560] leading-none">
+                        <span className="text-[8px] font-black text-[var(--color-text-muted)] leading-none">
                           +{events.length - 3}
                         </span>
                       )}
@@ -550,7 +550,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
           </div>
 
           {/* Category Legend */}
-          <div className="flex items-center justify-between gap-2 pt-2.5 text-[10px] text-[#837560] flex-wrap border-t border-[#F2EFE9]">
+          <div className="flex items-center justify-between gap-2 pt-2.5 text-[10px] text-[var(--color-text-muted)] flex-wrap border-t border-[#F2EFE9]">
             <div className="flex items-center gap-3 flex-wrap">
               <span className="font-bold text-[#2C221E]">Legend:</span>
               {Object.entries(CATEGORY_STYLES).map(([key, style]) => (
@@ -571,7 +571,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-[#F2EFE9]">
             <div>
-              <span className="text-[10px] font-black uppercase text-[#837560] block tracking-wider">
+              <span className="text-[10px] font-black uppercase text-[var(--color-text-muted)] block tracking-wider">
                 Schedule Feed
               </span>
               <h3 className="text-sm font-extrabold text-[#2C221E]">
@@ -588,7 +588,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
             <div className="p-6 text-center rounded-2xl bg-[#FAF9F5] border border-[#E3DFD5] space-y-2">
               <CalendarIcon className="w-8 h-8 text-stone-300 mx-auto" />
               <p className="text-xs font-bold text-[#2C221E]">No scheduled activities on this date</p>
-              <p className="text-[11px] text-[#837560] leading-relaxed">
+              <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
                 Click any highlighted date with colored dots on the calendar to inspect provincial festivities and eco-bounties.
               </p>
               {upcoming[0] && (
@@ -634,7 +634,7 @@ export function DashboardCalendar({ today: todayProp }: { today?: string } = {})
 
                     {/* Action Footer */}
                     <div className="pt-2 border-t border-black/5 flex items-center justify-between text-xs">
-                      <span className="text-[10px] text-[#837560] font-mono">
+                      <span className="text-[10px] text-[var(--color-text-muted)] font-mono">
                         {ev.endDate ? `${ev.date} – ${ev.endDate}` : ev.date}
                       </span>
 
@@ -669,13 +669,13 @@ function TownPill({ ev }: { ev: CalendarEvent }) {
     </>
   );
   if (!ev.mapArea) {
-    return <span className="flex items-center gap-1 text-[10px] font-bold text-[#837560] min-w-0">{body}</span>;
+    return <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-text-muted)] min-w-0">{body}</span>;
   }
   return (
     <Link
       href={`/map?area=${encodeURIComponent(ev.mapArea)}`}
       title={`View ${ev.mapArea} on the map`}
-      className="flex items-center gap-1 text-[10px] font-bold text-[#837560] hover:text-[#2D6A4F] hover:underline min-w-0"
+      className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-text-muted)] hover:text-[#2D6A4F] hover:underline min-w-0"
     >
       {body}
     </Link>

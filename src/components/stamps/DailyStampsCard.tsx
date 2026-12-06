@@ -125,7 +125,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
           </div>
           <div>
             <h2 className="text-sm font-black text-[#2C221E]">Passport Stamps &amp; Daily Rewards</h2>
-            <p className="text-[11px] text-[#837560]">Sign in to claim daily stamps, finish missions and keep your streak alive.</p>
+            <p className="text-[11px] text-[var(--color-text-muted)]">Sign in to claim daily stamps, finish missions and keep your streak alive.</p>
           </div>
         </div>
         <Link href="/login" className="px-4 py-2 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-xs font-bold transition text-center">
@@ -149,7 +149,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
 
   if (!data) {
     return (
-      <section className="bg-white rounded-3xl border border-[#E3DFD5] p-5 sm:p-6 shadow-xs text-xs text-[#837560]">
+      <section className="bg-white rounded-3xl border border-[#E3DFD5] p-5 sm:p-6 shadow-xs text-xs text-[var(--color-text-muted)]">
         {error || 'Daily stamps are unavailable right now.'}
       </section>
     );
@@ -174,7 +174,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
             <h2 id="daily-stamps-title" className="text-sm sm:text-base font-black text-[#2C221E]">
               Daily Passport Stamps
             </h2>
-            <p className="text-[10px] sm:text-[11px] text-[#837560] flex items-center gap-1.5 flex-wrap">
+            <p className="text-[10px] sm:text-[11px] text-[var(--color-text-muted)] flex items-center gap-1.5 flex-wrap">
               <CalendarDays className="w-3 h-3" /> {data.date}
               <span className="text-[#C4BAA8]">•</span>
               <Clock className="w-3 h-3" /> Resets in {countdown}
@@ -208,7 +208,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                       : isCurrent
                       ? 'bg-amber-50 border-amber-300 text-amber-900 ring-2 ring-amber-200'
-                      : 'bg-[#FAF9F5] border-[#E3DFD5] text-[#837560]'
+                      : 'bg-[#FAF9F5] border-[#E3DFD5] text-[var(--color-text-muted)]'
                   }`}
                 >
                   <div className="text-[9px] font-black uppercase tracking-wide">D{day.day}</div>
@@ -272,15 +272,15 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
                 style={{ width: `${data.week.cap > 0 ? Math.min(100, (data.week.used / data.week.cap) * 100) : 0}%` }}
               />
             </div>
-            <p className="text-[9px] text-[#837560]">Stamps are earned only, non-transferable, and never convert to points.</p>
+            <p className="text-[9px] text-[var(--color-text-muted)]">Stamps are earned only, non-transferable, and never convert to points.</p>
           </div>
         </div>
 
         <div className="lg:col-span-7 space-y-4">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-black uppercase tracking-wider text-[#837560]">Today&apos;s missions</h3>
-              <span className="text-[10px] text-[#837560]">{data.missions?.filter((mission) => mission.completed).length ?? 0}/3 done</span>
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-[var(--color-text-muted)]">Today&apos;s missions</h3>
+              <span className="text-[10px] text-[var(--color-text-muted)]">{data.missions?.filter((mission) => mission.completed).length ?? 0}/3 done</span>
             </div>
             <div className="space-y-2">
               {(data.missions ?? []).map((mission) => {
@@ -293,7 +293,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] sm:text-xs font-bold text-[#2C221E] leading-snug line-clamp-2">{mission.title}</p>
-                      <p className="text-[9px] text-[#837560]">
+                      <p className="text-[9px] text-[var(--color-text-muted)]">
                         {mission.on_site ? 'On-site · server verified' : 'At home · server verified'}
                       </p>
                     </div>
@@ -355,7 +355,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
                 <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
                   style={{ width: `${Math.min(100, (data.chest.completed_missions / data.chest.required) * 100)}%` }} />
               </div>
-              <p className="text-[10px] text-[#837560]">
+              <p className="text-[10px] text-[var(--color-text-muted)]">
                 {data.chest.earned
                   ? 'Chest earned this week'
                   : `${data.chest.completed_missions}/${data.chest.required} missions · +${data.chest.stamps} stamps`}
@@ -366,7 +366,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
               <div className="flex items-center gap-2 text-[#582F0E]">
                 <Flame className="w-4 h-4 text-orange-600" />
                 <span className="text-[11px] font-black">{data.streak.current}-day streak</span>
-                <span className="ml-auto text-[9px] text-[#837560]">Best {data.streak.best}</span>
+                <span className="ml-auto text-[9px] text-[var(--color-text-muted)]">Best {data.streak.best}</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {Array.from({ length: data.streak.shields_max }).map((_, index) => (
@@ -376,7 +376,7 @@ export function DailyStampsCard({ hiddenGemSpotId = null }: { hiddenGemSpotId?: 
                     aria-label={index < data.streak.shields_held ? 'Shield held' : 'Empty shield slot'}
                   />
                 ))}
-                <span className="text-[9px] text-[#837560]">
+                <span className="text-[9px] text-[var(--color-text-muted)]">
                   {data.streak.shields_held}/{data.streak.shields_max} shields
                 </span>
               </div>

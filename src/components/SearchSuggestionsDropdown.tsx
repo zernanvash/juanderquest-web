@@ -125,7 +125,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-bold text-[#837560] uppercase tracking-wider pt-1">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider pt-1">
               <Sparkles className="h-3.5 w-3.5 text-[#FFB703]" />
               <span>Popular Destination Searches</span>
             </div>
@@ -146,9 +146,9 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                 </button>
               ))}
             </div>
-            <div className="pt-3 border-t border-[#E3DFD5]/60 flex items-center justify-between text-[11px] text-[#837560]">
+            <div className="pt-3 border-t border-[#E3DFD5]/60 flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
               <span>Tip: Prefix with <strong>@handle</strong> to search fellow travelers</span>
-              <kbd className="hidden sm:inline-block rounded-md border border-[#E3DFD5] bg-[#FAF9F5] px-1.5 py-0.5 text-[9px] font-bold text-[#837560]">
+              <kbd className="hidden sm:inline-block rounded-md border border-[#E3DFD5] bg-[#FAF9F5] px-1.5 py-0.5 text-[9px] font-bold text-[var(--color-text-muted)]">
                 ESC to close
               </kbd>
             </div>
@@ -159,7 +159,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
         {hasProcessableQuery && loading && groups.length === 0 && matchedAreas.length === 0 && (
           <div className="py-8 text-center space-y-2">
             <Loader2 className="h-6 w-6 animate-spin text-[#2D6A4F] mx-auto" />
-            <p className="text-xs font-semibold text-[#837560]">
+            <p className="text-xs font-semibold text-[var(--color-text-muted)]">
               Searching destinations, travelers & quests...
             </p>
           </div>
@@ -186,13 +186,13 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
         {/* 4. No Results State */}
         {hasProcessableQuery && !loading && !error && groups.length === 0 && matchedAreas.length === 0 && (
           <div className="py-6 text-center space-y-2">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FAF9F5] border border-[#E3DFD5] text-[#837560]">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FAF9F5] border border-[#E3DFD5] text-[var(--color-text-muted)]">
               <Compass className="h-5 w-5" />
             </div>
             <p className="text-xs sm:text-sm font-bold text-[#2C221E]">
               No matches found for &ldquo;{normalized}&rdquo;
             </p>
-            <p className="text-[11px] text-[#837560] max-w-xs mx-auto">
+            <p className="text-[11px] text-[var(--color-text-muted)] max-w-xs mx-auto">
               Try searching a province, municipality, landmark, activity keyword, or scout handle.
             </p>
           </div>
@@ -250,7 +250,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-[#837560] truncate">{area.subtitle}</p>
+                            <p className="text-[11px] text-[var(--color-text-muted)] truncate">{area.subtitle}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#2D6A4F] shrink-0 pl-2">
@@ -275,7 +275,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
 
               return (
                 <div key={group.type} className="space-y-1.5">
-                  <div className="flex items-center justify-between px-1 text-[11px] font-bold text-[#837560] uppercase tracking-wider">
+                  <div className="flex items-center justify-between px-1 text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
                     <div className="flex items-center gap-1.5">
                       <GroupIcon className="h-3 w-3 text-[#2D6A4F]" />
                       <span>{groupTitle}</span>
@@ -327,13 +327,13 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                               <h4 className="text-xs sm:text-sm font-bold text-[#2C221E] truncate">
                                 {place.name}
                               </h4>
-                              <p className="text-[11px] text-[#837560] truncate flex items-center gap-1">
+                              <p className="text-[11px] text-[var(--color-text-muted)] truncate flex items-center gap-1">
                                 <span>{place.municipality}</span>
                                 <span>·</span>
                                 <span className="capitalize">{place.category.replace('_', ' ')}</span>
                               </p>
                             </div>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#837560]/70 shrink-0" />
+                            <ArrowRight className="h-3.5 w-3.5 text-[var(--color-text-muted)]/70 shrink-0" />
                           </Link>
                         );
                       }
@@ -380,14 +380,14 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                                 )}
                               </div>
                               {person.status_text ? (
-                                <p className="text-[11px] text-[#837560] truncate">
+                                <p className="text-[11px] text-[var(--color-text-muted)] truncate">
                                   {person.status_text}
                                 </p>
                               ) : person.bio ? (
-                                <p className="text-[11px] text-[#837560] truncate">{person.bio}</p>
+                                <p className="text-[11px] text-[var(--color-text-muted)] truncate">{person.bio}</p>
                               ) : null}
                             </div>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#837560]/70 shrink-0" />
+                            <ArrowRight className="h-3.5 w-3.5 text-[var(--color-text-muted)]/70 shrink-0" />
                           </Link>
                         );
                       }
@@ -413,7 +413,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                               <h4 className="text-xs sm:text-sm font-bold text-[#2C221E] truncate">
                                 {quest.title}
                               </h4>
-                              <p className="text-[11px] text-[#837560] truncate">
+                              <p className="text-[11px] text-[var(--color-text-muted)] truncate">
                                 {quest.location_name}
                               </p>
                             </div>

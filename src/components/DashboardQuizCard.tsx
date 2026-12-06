@@ -219,7 +219,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
               {quizResult.passed ? <CheckCircle2 className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#837560] block">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[var(--color-text-muted)] block">
                 Practice results
               </span>
               <h3 className="text-sm font-black text-[#2C221E]">{activeSession.title}</h3>
@@ -270,7 +270,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
                   <span>{idx + 1}. {item.question_text}</span>
                 </div>
                 {!item.is_correct && (
-                  <div className="pl-5 text-[11px] text-[#837560]">
+                  <div className="pl-5 text-[11px] text-[var(--color-text-muted)]">
                     Your answer: <span className="text-rose-600 font-semibold">{item.selected}</span>
                     <br />
                     Correct: <span className="text-emerald-700 font-bold">{item.correct}</span>
@@ -431,7 +431,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
           </div>
           <div>
             <h3 className="text-sm font-black text-[#2C221E]">Cultural quizzes</h3>
-            <p className="text-[11px] text-[#837560]">
+            <p className="text-[11px] text-[var(--color-text-muted)]">
               Answer 5 questions at a destination to earn Explorer XP
             </p>
           </div>
@@ -439,7 +439,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
       </div>
 
       {locationState === 'checking' && (
-        <p className="text-[11px] text-[#837560]" role="status">Looking for quizzes near you…</p>
+        <p className="text-[11px] text-[var(--color-text-muted)]" role="status">Looking for quizzes near you…</p>
       )}
 
       {(locationState === 'denied' || locationState === 'unavailable') && (
@@ -463,7 +463,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
       )}
 
       {locationState === 'ok' && nearbyQuizzes.length === 0 && (
-        <p className="text-[11px] text-[#837560]">No quizzes here yet. Visit a destination to find one.</p>
+        <p className="text-[11px] text-[var(--color-text-muted)]">No quizzes here yet. Visit a destination to find one.</p>
       )}
 
       {nearbyQuizzes.length > 0 && (
@@ -479,7 +479,7 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
                   <MapPin className="w-3 h-3 text-[#2D6A4F] shrink-0" />
                   <span className="text-xs font-black text-[#2C221E] truncate">{quiz.title}</span>
                 </div>
-                <p className="text-[11px] text-[#837560] truncate mt-0.5">
+                <p className="text-[11px] text-[var(--color-text-muted)] truncate mt-0.5">
                   {quiz.destination_name} · {quiz.distance_meters ? `${Math.round(quiz.distance_meters)} m away` : 'Nearby'}
                   {quiz.is_completed ? ' · Completed' : ` · +${quiz.xp_reward} XP`}
                 </p>
@@ -518,13 +518,13 @@ export function DashboardQuizCard({ onOpenQuiz }: DashboardQuizCardProps) {
             <div className="px-2.5 py-1 rounded-xl bg-stone-100 text-[#5C4F3F] text-xs font-black">
               No XP
             </div>
-            <span className="text-[9px] text-[#837560] block mt-0.5">5 Questions</span>
+            <span className="text-[9px] text-[var(--color-text-muted)] block mt-0.5">5 Questions</span>
           </div>
         </div>
 
         <div className="pt-2 flex items-center justify-between border-t border-[#EAE6DD]">
-          <span className="text-[11px] text-[#837560] flex items-center gap-1">
-            <Clock className="w-3 h-3 text-[#837560]" />
+          <span className="text-[11px] text-[var(--color-text-muted)] flex items-center gap-1">
+            <Clock className="w-3 h-3 text-[var(--color-text-muted)]" />
             About 2 minutes · Play anytime
           </span>
 

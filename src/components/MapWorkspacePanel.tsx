@@ -160,7 +160,7 @@ export function MapWorkspacePanel({
                   {title}
                 </span>
                 {subtitle && (
-                  <span className="text-[10px] text-[#837560] font-semibold truncate max-w-[240px]">
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-semibold truncate max-w-[240px]">
                     {subtitle}
                   </span>
                 )}
@@ -209,7 +209,7 @@ export function MapWorkspacePanel({
                         {renderBadge(badge)}
                       </div>
                       {subtitle && (
-                        <p className="text-[11px] text-[#837560] font-semibold truncate leading-tight mt-0.5">
+                        <p className="text-[11px] text-[var(--color-text-muted)] font-semibold truncate leading-tight mt-0.5">
                           {subtitle}
                         </p>
                       )}
@@ -222,7 +222,7 @@ export function MapWorkspacePanel({
                     <button
                       type="button"
                       onClick={() => onDesktopCollapseChange(true)}
-                      className="p-1.5 rounded-xl hover:bg-stone-100 text-[#837560] hover:text-[#582F0E] transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
+                      className="p-1.5 rounded-xl hover:bg-stone-100 text-[var(--color-text-muted)] hover:text-[#582F0E] transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
                       title="Collapse sidebar dock"
                       aria-label="Collapse sidebar dock"
                     >
@@ -317,7 +317,7 @@ export function MapWorkspacePanel({
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xs font-black text-[#582F0E] truncate">{title}</h2>
                   {subtitle && (
-                    <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight">
+                    <p className="text-[10px] text-[var(--color-text-muted)] font-semibold truncate leading-tight">
                       {subtitle}
                     </p>
                   )}
@@ -373,7 +373,7 @@ export function MapWorkspacePanel({
                       {renderBadge(badge)}
                     </div>
                     {subtitle && (
-                      <p className="text-[10px] text-[#837560] font-semibold truncate leading-tight mt-0.5">
+                      <p className="text-[10px] text-[var(--color-text-muted)] font-semibold truncate leading-tight mt-0.5">
                         {subtitle}
                       </p>
                     )}

@@ -144,7 +144,7 @@ export default function SavedLibraryPage() {
               </div>
               <div>
                 <p className="text-xl font-black text-[#2C221E] leading-none">{totalSaved}</p>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#837560] mt-0.5">Bookmarked</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mt-0.5">Bookmarked</p>
                 <p className="text-[10px] text-[#2D6A4F] font-semibold mt-0.5">
                   {library.spots.length} places · {library.quests.length} quests
                 </p>
@@ -250,7 +250,7 @@ export default function SavedLibraryPage() {
               <h2 className="text-lg font-black text-[#582F0E]">
                 No saved {tab === 'spots' ? 'destinations' : 'quests'} yet
               </h2>
-              <p className="text-xs text-[#837560] leading-relaxed">
+              <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
                 As you explore, tap the bookmark icon on a destination card or quest trail to keep it in your saved collection.
               </p>
             </div>
@@ -359,7 +359,7 @@ export default function SavedLibraryPage() {
                     <button
                       onClick={() => toggle('spots', spot.id)}
                       title="Remove from saved places"
-                      className="inline-flex items-center justify-center rounded-xl border border-[#E3DFD5] bg-white hover:bg-red-50 hover:border-red-200 p-2 text-[#837560] hover:text-red-600 transition active:scale-95 cursor-pointer"
+                      className="inline-flex items-center justify-center rounded-xl border border-[#E3DFD5] bg-white hover:bg-red-50 hover:border-red-200 p-2 text-[var(--color-text-muted)] hover:text-red-600 transition active:scale-95 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -392,7 +392,7 @@ export default function SavedLibraryPage() {
                       {quest.description}
                     </p>
 
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#837560] pt-1">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-text-muted)] pt-1">
                       <Compass className="h-3.5 w-3.5 text-[#2D6A4F]" />
                       <span>{quest.locationName}</span>
                     </p>
@@ -409,7 +409,7 @@ export default function SavedLibraryPage() {
                     <button
                       onClick={() => toggle('quests', quest.id)}
                       title="Remove from saved quests"
-                      className="inline-flex items-center justify-center rounded-xl border border-[#E3DFD5] bg-white hover:bg-red-50 hover:border-red-200 p-2 text-[#837560] hover:text-red-600 transition active:scale-95 cursor-pointer"
+                      className="inline-flex items-center justify-center rounded-xl border border-[#E3DFD5] bg-white hover:bg-red-50 hover:border-red-200 p-2 text-[var(--color-text-muted)] hover:text-red-600 transition active:scale-95 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -424,7 +424,7 @@ export default function SavedLibraryPage() {
         {currentItems.length > 0 && (
           <div
             ref={sentinelRef}
-            className="mt-8 py-6 border-t border-[#E3DFD5]/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#837560]"
+            className="mt-8 py-6 border-t border-[#E3DFD5]/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-muted)]"
           >
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#2D6A4F] animate-pulse" />

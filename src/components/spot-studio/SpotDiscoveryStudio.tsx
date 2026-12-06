@@ -152,7 +152,7 @@ export function SpotDiscoveryStudio({ initial }: { initial: InitialSpotLocation 
         <p className="order-3 w-full text-center text-[11px] font-black uppercase tracking-[0.2em] text-[#2D6A4F] sm:order-none sm:w-auto">
           <Compass className="mr-1 inline h-3.5 w-3.5 text-[#FFB703]" />Spot Discovery Studio · Pangasinan Atlas
         </p>
-        <span role="status" className="text-[11px] font-bold text-[#837560]">{draftSavedAt ? <><Check className="mr-0.5 inline h-3 w-3 text-[#2D6A4F]" />Draft saved</> : ' '}</span>
+        <span role="status" className="text-[11px] font-bold text-[var(--color-text-muted)]">{draftSavedAt ? <><Check className="mr-0.5 inline h-3 w-3 text-[#2D6A4F]" />Draft saved</> : ' '}</span>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -274,8 +274,8 @@ export function SpotDiscoveryStudio({ initial }: { initial: InitialSpotLocation 
               className="w-full resize-none rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-[#2D6A4F]" />
             <div className="flex items-center justify-between">
               {fieldErrors.description ? <p className="text-[11px] font-bold text-red-600">{fieldErrors.description}</p>
-                : <span className={`text-[10px] font-semibold ${draft.description.trim().length >= 20 ? 'text-[#2D6A4F]' : 'text-[#837560]'}`}>{draft.description.trim().length >= 20 ? '✓ Looks good' : 'At least 20 characters.'}</span>}
-              <span className="font-mono text-[10px] text-[#837560]">{draft.description.length}/2000</span>
+                : <span className={`text-[10px] font-semibold ${draft.description.trim().length >= 20 ? 'text-[#2D6A4F]' : 'text-[var(--color-text-muted)]'}`}>{draft.description.trim().length >= 20 ? '✓ Looks good' : 'At least 20 characters.'}</span>}
+              <span className="font-mono text-[10px] text-[var(--color-text-muted)]">{draft.description.length}/2000</span>
             </div>
           </Section>
 
@@ -292,7 +292,7 @@ export function SpotDiscoveryStudio({ initial }: { initial: InitialSpotLocation 
               <h2 className="text-xs font-black uppercase tracking-widest text-[#582F0E]">🎯 Discovery readiness</h2>
               <ul className="mt-2 space-y-1.5">
                 {checks.map(item => (
-                  <li key={item.label} className={`flex items-center gap-2 text-xs ${item.done ? 'text-[#2D6A4F]' : 'text-[#837560]'}`}>
+                  <li key={item.label} className={`flex items-center gap-2 text-xs ${item.done ? 'text-[#2D6A4F]' : 'text-[var(--color-text-muted)]'}`}>
                     <span className={`flex h-4 w-4 items-center justify-center rounded-full ${item.done ? 'bg-[#2D6A4F] text-white' : 'border border-[#E3DFD5]'}`}>{item.done && <Check className="h-3 w-3" />}</span>
                     <span className="truncate">{item.label}</span>
                   </li>
@@ -302,7 +302,7 @@ export function SpotDiscoveryStudio({ initial }: { initial: InitialSpotLocation 
               <p className={`mt-2 text-center text-[11px] font-bold ${ready ? 'text-[#2D6A4F]' : 'text-[#B45309]'}`} aria-live="polite">{readinessText}</p>
             </section>
             {composer.submitError && <div role="alert" className="flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[11px] font-bold text-red-700"><AlertCircle className="h-3.5 w-3.5 shrink-0" /><span>{composer.submitError}</span></div>}
-            <p className="text-[10px] leading-relaxed text-[#837560]">Publishing puts this destination on the map right away. Reports and moderation can update it later.</p>
+            <p className="text-[10px] leading-relaxed text-[var(--color-text-muted)]">Publishing puts this destination on the map right away. Reports and moderation can update it later.</p>
           </div>
         </aside>
       </div>
@@ -357,7 +357,7 @@ function MediaPicker({ composer }: { composer: ReturnType<typeof useSpotComposer
             <span className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white">{media.isVideo ? <Film className="h-3 w-3" /> : <Camera className="h-3 w-3" />}</span>
           </div>
           <div className="min-w-0 flex-1 text-[11px] font-bold">
-            {media.uploading ? <span className="flex items-center gap-1.5 text-[#837560]"><Loader2 className="h-3.5 w-3.5 animate-spin text-[#2D6A4F]" />Uploading…</span>
+            {media.uploading ? <span className="flex items-center gap-1.5 text-[var(--color-text-muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin text-[#2D6A4F]" />Uploading…</span>
               : media.assetId ? <span className="flex items-center gap-1.5 text-[#2D6A4F]"><Check className="h-3.5 w-3.5" />Uploaded · cover photo</span>
                 : <span className="text-red-600">Upload failed</span>}
           </div>
@@ -386,11 +386,11 @@ function VisitorDetails({ composer }: { composer: ReturnType<typeof useSpotCompo
       </summary>
       <div className="space-y-3 border-t border-[#E8E5DE] px-4 py-3 sm:px-5">
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-bold text-[#582F0E]">Good for <span className="font-normal text-[#837560]">(max 5)</span></legend>
+          <legend className="text-xs font-bold text-[#582F0E]">Good for <span className="font-normal text-[var(--color-text-muted)]">(max 5)</span></legend>
           <div className="flex flex-wrap gap-1.5">{SPOT_GOOD_FOR.map(item => <button key={item.id} type="button" aria-pressed={draft.goodFor.includes(item.id)} className={chip(draft.goodFor.includes(item.id))} onClick={() => setField('goodFor', toggle(draft.goodFor, item.id, 5), 'details')}>{item.label}</button>)}</div>
         </fieldset>
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-bold text-[#582F0E]">Best time to visit <span className="font-normal text-[#837560]">(max 4)</span></legend>
+          <legend className="text-xs font-bold text-[#582F0E]">Best time to visit <span className="font-normal text-[var(--color-text-muted)]">(max 4)</span></legend>
           <div className="flex flex-wrap gap-1.5">{SPOT_BEST_TIME.map(item => <button key={item.id} type="button" aria-pressed={draft.bestTime.includes(item.id)} className={chip(draft.bestTime.includes(item.id))} onClick={() => setField('bestTime', toggle(draft.bestTime, item.id, 4), 'details')}>{item.label}</button>)}</div>
         </fieldset>
         <label className="block text-xs font-bold text-[#582F0E]">Operating hours
@@ -429,7 +429,7 @@ export function Postcard({ name, place, category, subcategory, description, good
               <span key={label} className="rounded-full bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-semibold text-[#582F0E] ring-1 ring-[#E3DFD5]">{label}</span>)}
           </div>
         )}
-        {!stamp && <p className="pt-1 text-[10px] text-[#837560]">Discovered by {handle ? `@${handle}` : 'you'}</p>}
+        {!stamp && <p className="pt-1 text-[10px] text-[var(--color-text-muted)]">Discovered by {handle ? `@${handle}` : 'you'}</p>}
       </div>
     </section>
   );
