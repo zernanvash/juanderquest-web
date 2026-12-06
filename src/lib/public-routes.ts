@@ -20,8 +20,11 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/choice',
   // Plan 67: anyone may browse the shop; purchases ask for sign-in and a wallet.
   '/shop',
+  '/suki',
+  '/campaigns',
   '/trail',
   '/trails',
+  '/quiz',
   '/quizzes',
   '/merchants',
   '/almanac',

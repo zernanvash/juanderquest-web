@@ -13,12 +13,15 @@ describe('isPublicPage', () => {
     expect(isPublicPage('/choice')).toBe(true);
     expect(isPublicPage('/choice/weekly-1')).toBe(true);
     expect(isPublicPage('/choice/weekly-1/candidates/cand-2')).toBe(true);
+    expect(isPublicPage('/suki')).toBe(true);
     expect(isPublicPage('/suki/prog-1')).toBe(true);
     expect(isPublicPage('/suki/prog-1/points')).toBe(true);
     expect(isPublicPage('/trail')).toBe(true);
     expect(isPublicPage('/trails')).toBe(true);
     expect(isPublicPage('/trails/trail-1')).toBe(true);
+    expect(isPublicPage('/campaigns')).toBe(true);
     expect(isPublicPage('/campaigns/camp-1')).toBe(true);
+    expect(isPublicPage('/quiz')).toBe(true);
     expect(isPublicPage('/quizzes')).toBe(true);
     expect(isPublicPage('/quizzes/quiz-1')).toBe(true);
     expect(isPublicPage('/merchants')).toBe(true);
