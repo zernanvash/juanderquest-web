@@ -84,7 +84,7 @@ export default function LaroLeaderboardsPage() {
               </p>
               <h1 className="text-2xl font-black tracking-tight">AR Mini-Game Standings</h1>
               <p className="text-xs text-amber-100/90">
-                Top weekly scores from verified AR quest mini-games across Pangasinan.
+                Top weekly scores from verified AR quest mini-games across the Philippines.
               </p>
             </div>
             <Link
