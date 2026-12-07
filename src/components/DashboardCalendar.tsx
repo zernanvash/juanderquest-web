@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -29,129 +30,32 @@ export interface CalendarEvent {
   mapArea?: string;
 }
 
-// Authentic Pangasinan provincial festival, tourism, and community governance calendar
-export const PANGASINAN_EVENTS: CalendarEvent[] = [
-  {
-    id: 'ev-bangus-fest-2026',
-    mapArea: 'Dagupan',
-    title: 'Dagupan Bangus Festival & Gilon-Gilon',
-    date: '2026-10-18',
-    endDate: '2026-10-24',
-    municipality: 'Dagupan City',
+export interface FestivalApiRow {
+  id: string;
+  name: string;
+  municipality: string;
+  starts_on: string;
+  ends_on: string;
+  boosts_voting?: boolean;
+  boost_multiplier?: number;
+}
+
+export function festivalToCalendarEvent(f: FestivalApiRow): CalendarEvent {
+  return {
+    id: f.id,
+    title: f.name,
+    date: f.starts_on,
+    endDate: f.ends_on && f.ends_on !== f.starts_on ? f.ends_on : undefined,
+    municipality: f.municipality,
+    mapArea: f.municipality,
     category: 'festival',
-    description: 'Annual world-famous celebration honoring the milkfish capital with street dancing, culinary expositions, and grill promenades.',
-    badge: 'Major Provincial Festival',
-    highlight: true,
-    spotId: 'spot-bonuan-blue-beach',
-    actionUrl: '/spots/spot-bonuan-blue-beach',
-    actionLabel: 'Explore Dagupan Hub',
-  },
-  {
-    id: 'ev-pista-dayat-2026',
-    mapArea: 'Lingayen',
-    title: 'Pista’y Dayat (Sea & Coastal Festival)',
-    date: '2026-10-26',
-    endDate: '2026-10-28',
-    municipality: 'Lingayen & Coastal LGUs',
-    category: 'festival',
-    description: 'Thanksgiving coastal festival along Lingayen Gulf featuring sand-sculpting competitions, coastal walks, and regatta races.',
-    badge: 'Coastal Celebration',
-    highlight: true,
-    spotId: 'spot-lingayen-baywalk',
-    actionUrl: '/spots/spot-lingayen-baywalk',
-    actionLabel: 'View Lingayen Baywalk',
-  },
-  {
-    id: 'ev-hundred-islands-cleanup',
-    mapArea: 'Alaminos',
-    title: 'Hundred Islands Marine Sanctuary Eco-Quest',
-    date: '2026-10-14',
-    municipality: 'Alaminos City',
-    category: 'eco_quest',
-    description: 'Low-tide marine park reef monitoring and Lucap gateway verification for registered eco-scouts.',
-    badge: '+100 XP Bounty',
-    spotId: 'spot-hundred-islands',
-    actionUrl: '/quests',
-    actionLabel: 'View Quest Info',
-  },
-  {
-    id: 'ev-juanchoice-round-2',
-    title: 'JuanChoice Community Spotlight: Round 2',
-    date: '2026-10-20',
-    endDate: '2026-10-25',
-    municipality: 'Pangasinan-Wide (48 LGUs)',
-    category: 'dao_voting',
-    description: 'Vote for emerging hidden gems to receive spotlight allocation and provincial tourism promotion. Advances Round Streak.',
-    badge: 'Civic Governance',
-    highlight: true,
-    actionUrl: '/choice',
-    actionLabel: 'Enter JuanChoice',
-  },
-  {
-    id: 'ev-puto-calasiao-weekend',
-    mapArea: 'Calasiao',
-    title: 'Calasiao Puto & Culinary Weekend Expo',
-    date: '2026-10-17',
-    municipality: 'Calasiao',
-    category: 'market',
-    description: 'Showcase of authentic bite-sized rice delicacies and regional northern Luzon trade stalls.',
-    badge: 'Gastronomy Fair',
-    actionUrl: '/explore',
-    actionLabel: 'Explore Stalls',
-  },
-  {
-    id: 'ev-bolinao-lighthouse-walk',
-    mapArea: 'Bolinao',
-    title: 'Cape Bolinao Historical Sunset Trail',
-    date: '2026-10-24',
-    municipality: 'Bolinao',
-    category: 'cultural',
-    description: 'Guided heritage walk from Punta Piedra Point to Cape Bolinao Lighthouse atop Punta de Piedra bluff.',
-    badge: 'Heritage Walk',
-    spotId: 'spot-cape-bolinao-lighthouse',
-    actionUrl: '/spots/spot-cape-bolinao-lighthouse',
-    actionLabel: 'View Lighthouse',
-  },
-  {
-    id: 'ev-manaoag-pilgrim-feast',
-    mapArea: 'Manaoag',
-    title: 'Minor Basilica of Manaoag Rosary Assembly',
-    date: '2026-10-11',
-    municipality: 'Manaoag',
-    category: 'cultural',
-    description: 'Annual autumn veneration and historic bell-tower heritage exposition for northern Luzon travelers.',
-    badge: 'Pilgrimage Heritage',
-    spotId: 'spot-minor-basilica-of-manaoag',
-    actionUrl: '/spots/spot-minor-basilica-of-manaoag',
-    actionLabel: 'View Basilica Hub',
-  },
-  {
-    id: 'ev-antong-falls-ecotrek',
-    mapArea: 'Sison',
-    title: 'Antong Falls Protected Watershed Eco-Trek',
-    date: '2026-10-31',
-    municipality: 'Sison',
-    category: 'eco_quest',
-    description: 'Forest reserve trail cleanup and geotagged spring documentation with indigenous guides.',
-    badge: '+120 XP Bounty',
-    spotId: 'spot-antong-falls',
-    actionUrl: '/spots/spot-antong-falls',
-    actionLabel: 'View Antong Falls',
-  },
-  {
-    id: 'ev-tayug-sunflower-harvest',
-    mapArea: 'Tayug',
-    title: 'Tayug Agri-Park Sunflower Maze Opening',
-    date: '2026-10-28',
-    municipality: 'Tayug',
-    category: 'market',
-    description: 'Seasonal blooming opening of eastern Pangasinan’s agri-tourism sunflower landscape.',
-    badge: 'Agri-Tourism',
-    spotId: 'spot-tayug-sunflower-maze',
-    actionUrl: '/spots/spot-tayug-sunflower-maze',
-    actionLabel: 'View Sunflower Maze',
-  },
-];
+    description: `${f.name} in ${f.municipality}.`,
+    badge: f.boosts_voting ? `JuanChoice ${f.boost_multiplier ?? 2}x Boost` : 'Festival',
+    highlight: Boolean(f.boosts_voting),
+    actionUrl: '/almanac',
+    actionLabel: 'Open Almanac',
+  };
+}
 
 const CATEGORY_STYLES: Record<
   CalendarEvent['category'],
@@ -245,18 +149,43 @@ export function countdownLabel(ev: CalendarEvent, today: string): string {
 const formatDay = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
 
-export function DashboardCalendar({ today: todayProp }: { today?: string } = {}) {
+export function DashboardCalendar({
+  today: todayProp,
+  initialEvents,
+}: {
+  today?: string;
+  initialEvents?: CalendarEvent[];
+} = {}) {
   const today = todayProp ?? manilaDateString();
-  const events = useMemo(() => projectEvents(PANGASINAN_EVENTS, today), [today]);
-  const upcoming = useMemo(() => events.filter((ev) => (ev.endDate ?? ev.date) >= today).slice(0, 3), [events, today]);
-  const firstFocus = upcoming[0] && upcoming[0].date > today ? upcoming[0].date : today;
+  const [liveEvents, setLiveEvents] = useState<CalendarEvent[]>(initialEvents ?? []);
   const [isExpandedGrid, setIsExpandedGrid] = useState(true);
-  const [viewDate, setViewDate] = useState(() => new Date(Number(firstFocus.slice(0, 4)), Number(firstFocus.slice(5, 7)) - 1, 1));
-  const [selectedDate, setSelectedDate] = useState<string>(firstFocus);
+  const [viewDate, setViewDate] = useState(() => new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1));
+  const [selectedDate, setSelectedDate] = useState<string>(today);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
+
+  useEffect(() => {
+    if (initialEvents) return;
+    let active = true;
+    api
+      .get('/calendar/festivals', { params: { year } })
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res.data?.data) ? (res.data.data as FestivalApiRow[]) : [];
+        setLiveEvents(rows.map(festivalToCalendarEvent));
+      })
+      .catch(() => {
+        if (active) setLiveEvents([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [year, initialEvents]);
+
+  const events = useMemo(() => projectEvents(liveEvents, today), [liveEvents, today]);
+  const upcoming = useMemo(() => events.filter((ev) => (ev.endDate ?? ev.date) >= today).slice(0, 3), [events, today]);
 
   // Month navigation
   const prevMonth = () => setViewDate(new Date(year, month - 1, 1));

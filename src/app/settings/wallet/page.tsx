@@ -5,15 +5,26 @@ import { useAuth } from '@/lib/auth';
 import { SettingsSubpage } from '@/components/settings/SettingsSubpage';
 import { OnChainBadges } from '@/components/OnChainBadges';
 import { ChainReadiness } from '@/components/ChainReadiness';
-import { getActiveNametagBadgeIds } from '@/lib/badges';
+import { fetchMyShowcase } from '@/lib/achievements-api';
 
 export default function WalletSettingsPage() {
   const { user, refreshProfile } = useAuth();
-  const [activeBadgeIds, setActiveBadgeIds] = useState<string[]>([]);
+  const [featuredBadgeCount, setFeaturedBadgeCount] = useState<number>(0);
 
   useEffect(() => {
-    setActiveBadgeIds(getActiveNametagBadgeIds());
-  }, []);
+    let active = true;
+    if (!user) return;
+    fetchMyShowcase()
+      .then((showcase) => {
+        if (active) setFeaturedBadgeCount(showcase?.featured_badges?.length ?? 0);
+      })
+      .catch(() => {
+        if (active) setFeaturedBadgeCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   return (
     <SettingsSubpage
@@ -37,7 +48,7 @@ export default function WalletSettingsPage() {
               <div className="p-3 rounded-xl bg-[var(--color-bg-subtle)] border border-[var(--color-border-default)] flex items-center justify-between">
                 <span className="text-[var(--color-text-muted)]">Active Nametag Badges</span>
                 <span className="font-bold text-[var(--color-brand-primary)]">
-                  {activeBadgeIds.length} / 3 Selected
+                  {featuredBadgeCount} / 3 Selected
                 </span>
               </div>
             </div>

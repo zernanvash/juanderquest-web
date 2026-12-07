@@ -1,5 +1,6 @@
 import React from 'react';
-import { Users, Flame, Crown, MapPin, Clock } from 'lucide-react';
+import Link from 'next/link';
+import { Users, Flame, Crown, MapPin, Clock, Trophy, UserPlus } from 'lucide-react';
 
 interface PlazaHeaderProps {
   board: 'everyone' | 'following' | 'town';
@@ -39,6 +40,22 @@ export const PlazaHeader: React.FC<PlazaHeaderProps> = ({
           <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed max-w-xl">
             Rankings, rivals, and what Pangasinan explorers are up to right now. Connect, cheer, and see who is leading the trails.
           </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Link
+              href="/plaza/people"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] hover:bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-brown)] transition"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-[var(--color-brand-primary)]" />
+              <span>Find People</span>
+            </Link>
+            <Link
+              href="/laro"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] hover:bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-brown)] transition"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-600" />
+              <span>Laro Boards</span>
+            </Link>
+          </div>
         </div>
 
         {/* Period Switcher (Weekly Sprint vs All-Time Legends) */}

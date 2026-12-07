@@ -58,13 +58,16 @@ import {
 } from 'lucide-react';
 import { UserBadgeChip, UserBadgeIcon, UserBadgesRow } from '@/components/Badges';
 import {
-  getActiveNametagBadges,
-  getActiveNametagBadgeIds,
-  setActiveNametagBadgeIds,
-  onBadgesUpdated,
-  SAMPLE_USER_BADGES,
+  fetchMyShowcase,
+  fetchPublicShowcase,
+  fetchMyAchievements,
+  fetchMyChainBadges,
+  updateFeaturedBadges,
+  type ShowcaseData,
+  type AchievementDefinition,
+  type ChainBadgeItem,
   type UserBadge,
-} from '@/lib/badges';
+} from '@/lib/achievements-api';
 import { ProfileXpBar } from '@/components/profile/ProfileXpBar';
 import { ProfileTabGlider } from '@/components/profile/ProfileTabGlider';
 
@@ -128,22 +131,51 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
   const [modalType, setModalType] = useState<'followers' | 'following' | null>(null);
   const [badgeFilterTab, setBadgeFilterTab] = useState<'all' | 'nft' | 'achievement' | 'civic'>('all');
   const [selectedBadgeModal, setSelectedBadgeModal] = useState<UserBadge | null>(null);
-  const [activeBadgeIds, setActiveBadgeIds] = useState<string[]>(() => getActiveNametagBadgeIds());
+  const [activeBadgeIds, setActiveBadgeIds] = useState<string[]>([]);
+  const [myShowcase, setMyShowcase] = useState<ShowcaseData | null>(null);
+  const [publicShowcase, setPublicShowcase] = useState<ShowcaseData | null>(null);
+  const [catalogBadges, setCatalogBadges] = useState<UserBadge[]>([]);
+  const [earnedRealIds, setEarnedRealIds] = useState<Set<string>>(new Set());
+  const [savingFeatured, setSavingFeatured] = useState(false);
 
-  useEffect(() => {
-    const unsubscribe = onBadgesUpdated((ids) => {
-      setActiveBadgeIds(ids);
-    });
-    return unsubscribe;
-  }, []);
+  const mapDefinitionToUserBadge = useCallback(
+    (def: AchievementDefinition, chain?: ChainBadgeItem): UserBadge => {
+      const isChain = Boolean(chain && (chain.state === 'on_chain' || chain.tokenId));
+      const cat = (def.category || def.track || '').toLowerCase();
+      const type: UserBadge['type'] = isChain
+        ? 'nft'
+        : cat.includes('civic') || cat.includes('lgu') || cat.includes('dao')
+          ? 'civic'
+          : 'achievement';
+      return {
+        id: def.id,
+        name: def.title,
+        type,
+        icon: def.badge_icon || '🏅',
+        description: def.description || 'Verified traveler achievement.',
+        rarity: isChain ? 'legendary' : 'rare',
+        isNft: isChain,
+        tokenId: chain?.tokenId ?? undefined,
+        themeColor: isChain
+          ? { bg: 'bg-amber-50', text: 'text-amber-900', border: 'border-amber-300' }
+          : { bg: 'bg-emerald-50', text: 'text-[#1B4332]', border: 'border-emerald-200' },
+        txUrl: chain?.txUrl ?? null,
+        tokenUrl: chain?.tokenUrl ?? null,
+      };
+    },
+    [],
+  );
 
   // Load Own Profile Details
   const loadMyData = useCallback(async () => {
     if (!user) return;
     try {
-      const [profileRes, engagementRes] = await Promise.allSettled([
+      const [profileRes, engagementRes, showcaseRes, achievementsRes, chainRes] = await Promise.allSettled([
         fetchMyProfile(),
         fetchMyEngagement(),
+        fetchMyShowcase(),
+        fetchMyAchievements(),
+        fetchMyChainBadges(),
       ]);
 
       if (profileRes.status === 'fulfilled' && profileRes.value) {
@@ -152,6 +184,26 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
 
       if (engagementRes.status === 'fulfilled') {
         setEngagement(engagementRes.value);
+      }
+
+      if (showcaseRes.status === 'fulfilled' && showcaseRes.value) {
+        setMyShowcase(showcaseRes.value);
+        setActiveBadgeIds((showcaseRes.value.featured_badges ?? []).map((b) => b.id));
+      }
+
+      const chainMap = new Map<string, ChainBadgeItem>();
+      if (chainRes.status === 'fulfilled' && chainRes.value?.badges) {
+        for (const cb of chainRes.value.badges) {
+          chainMap.set(cb.achievementId, cb);
+        }
+      }
+
+      if (achievementsRes.status === 'fulfilled') {
+        const { earned, catalog } = achievementsRes.value;
+        const earnedSet = new Set(earned.map((e) => e.achievement_id || e.id));
+        setEarnedRealIds(earnedSet);
+        const mapped = catalog.map((def) => mapDefinitionToUserBadge(def, chainMap.get(def.id)));
+        setCatalogBadges(mapped);
       }
     } catch (e) {
       console.error('Failed to load traveler profile details', e);
@@ -186,9 +238,13 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
       if (res.kind === 'success' && res.profile.id) {
         setLoadingBadges(true);
         try {
-          const badgeRes = await api.get(`/users/${encodeURIComponent(res.profile.id)}/achievements`, { timeout: 6000 });
-          const rawBadges = badgeRes.data?.data?.badges || badgeRes.data?.data?.achievements;
-          if (badgeRes.data?.success && Array.isArray(rawBadges)) {
+          const [badgeRes, showcaseData] = await Promise.all([
+            api.get(`/users/${encodeURIComponent(res.profile.id)}/achievements`, { timeout: 6000 }).catch(() => null),
+            res.profile.handle ? fetchPublicShowcase(res.profile.handle).catch(() => null) : Promise.resolve(null),
+          ]);
+          if (showcaseData) setPublicShowcase(showcaseData);
+          const rawBadges = badgeRes?.data?.data?.badges || badgeRes?.data?.data?.achievements;
+          if (badgeRes?.data?.success && Array.isArray(rawBadges)) {
             setSharedBadges(rawBadges.map((item: any) => ({
               id: item.id || item.achievement_id || 'achievement',
               name: item.name || item.definition?.title || item.title || 'Verified Achievement',
@@ -231,13 +287,40 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
     submissions.filter((s) => s.status === 'approved').map((s) => s.category)
   );
 
-  const filteredBadges = SAMPLE_USER_BADGES.filter((b) => {
+  const filteredBadges = catalogBadges.filter((b) => {
     if (badgeFilterTab === 'all') return true;
     if (badgeFilterTab === 'nft') return b.isNft;
     if (badgeFilterTab === 'achievement') return b.type === 'achievement';
     if (badgeFilterTab === 'civic') return b.type === 'civic' || b.type === 'scout';
     return true;
   });
+
+  const publicEarnedUserBadges: UserBadge[] = (publicShowcase?.featured_badges ?? []).map((b) => ({
+    id: b.id,
+    name: b.title,
+    type: 'achievement',
+    icon: b.badge_icon || '🏅',
+    description: b.description || 'Verified achievement.',
+    rarity: 'rare',
+    isNft: false,
+    themeColor: { bg: 'bg-emerald-50', text: 'text-[#1B4332]', border: 'border-emerald-200' },
+  }));
+
+  const handleToggleFeaturedBadge = async (badgeId: string) => {
+    if (!isMine || savingFeatured || !earnedRealIds.has(badgeId)) return;
+    const nextIds = activeBadgeIds.includes(badgeId)
+      ? activeBadgeIds.filter((id) => id !== badgeId)
+      : [...activeBadgeIds.slice(-2), badgeId];
+    setSavingFeatured(true);
+    try {
+      const saved = await updateFeaturedBadges(nextIds);
+      setActiveBadgeIds(saved);
+    } catch {
+      // Keep previous featured selection if rejected
+    } finally {
+      setSavingFeatured(false);
+    }
+  };
 
   return (
     <Navigation>
@@ -429,7 +512,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                       cleanParam={cleanParam}
                       activePanel={activePanel}
                       isOwner={false}
-                      sampleBadgesCount={SAMPLE_USER_BADGES.length}
+                      sampleBadgesCount={catalogBadges.length || (myShowcase?.stats.badges_earned ?? sharedBadges?.length ?? 0)}
                     />
                   </div>
                 </section>
@@ -620,18 +703,30 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                             href={`/profile/${cleanParam}?tab=badges`}
                             className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline flex items-center gap-1 group"
                           >
-                            <span>View All Badges ({SAMPLE_USER_BADGES.length})</span>
+                            <span>View All Badges ({sharedBadges?.length ?? publicEarnedUserBadges.length})</span>
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </Link>
                         </div>
 
                         {/* Top 3-4 Badges Compact Preview */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          {/* Only badges the server confirmed for this traveler; never the sample catalog. */}
-                          {SAMPLE_USER_BADGES.filter((badge) => sharedBadges?.some((earned) => earned.id === badge.id)).length === 0 && (
+                          {/* Only badges the server confirmed for this traveler */}
+                          {publicEarnedUserBadges.length === 0 && (sharedBadges?.length ?? 0) === 0 && (
                             <p className="sm:col-span-3 text-xs text-[var(--color-text-muted)]">No verified badges to show yet.</p>
                           )}
-                          {SAMPLE_USER_BADGES.filter((badge) => sharedBadges?.some((earned) => earned.id === badge.id)).slice(0, 3).map((badge) => (
+                          {(publicEarnedUserBadges.length > 0
+                            ? publicEarnedUserBadges
+                            : (sharedBadges ?? []).map((b) => ({
+                                id: b.id,
+                                name: b.name,
+                                type: 'achievement' as const,
+                                icon: '🏅',
+                                description: 'Verified traveler achievement.',
+                                rarity: 'rare' as const,
+                                isNft: false,
+                                themeColor: { bg: 'bg-emerald-50', text: 'text-[#1B4332]', border: 'border-emerald-200' },
+                              }))
+                          ).slice(0, 3).map((badge) => (
                             <div
                               key={badge.id}
                               onClick={() => setSelectedBadgeModal(badge)}
@@ -888,7 +983,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                       cleanParam={cleanParam}
                       activePanel={activePanel}
                       isOwner={true}
-                      sampleBadgesCount={SAMPLE_USER_BADGES.length}
+                      sampleBadgesCount={catalogBadges.length || (myShowcase?.stats.badges_earned ?? sharedBadges?.length ?? 0)}
                     />
                   </div>
                 </section>
@@ -1003,7 +1098,7 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                               All Badges &amp; Achievements
                             </h2>
                             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#2D6A4F] border border-emerald-200">
-                              Earned ({earnedBadgeSet.size}) · Locked ({SAMPLE_USER_BADGES.length - earnedBadgeSet.size})
+                              Earned ({earnedRealIds.size}) · Locked ({Math.max(0, catalogBadges.length - earnedRealIds.size)})
                             </span>
                           </div>
                           <p className="text-xs text-[var(--color-text-muted)] mt-1 ml-8">
@@ -1116,24 +1211,29 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                                 {COPY.badge.titlePlural}
                               </h2>
                               <p className="text-[11px] text-[var(--color-text-muted)]">
-                                Earned ({earnedBadgeSet.size}) · Locked ({SAMPLE_USER_BADGES.length - earnedBadgeSet.size})
+                                Earned ({earnedRealIds.size}) · Locked ({Math.max(0, catalogBadges.length - earnedRealIds.size)})
                               </p>
                             </div>
                           </div>
                           <Link
-                            href={`/profile/${cleanParam}?tab=badges`}
+                            href="/profile/badges"
                             className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline flex items-center gap-1 group"
                           >
-                            <span>View All Badges ({SAMPLE_USER_BADGES.length})</span>
+                            <span>Open Badge Case ({catalogBadges.length})</span>
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </Link>
                         </div>
 
                         {/* Top 3-4 Badges Compact Preview */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          {SAMPLE_USER_BADGES.slice(0, 3).map((badge) => {
+                          {catalogBadges.length === 0 && (
+                            <p className="sm:col-span-3 text-xs text-[var(--color-text-muted)]">
+                              Complete verified quests to unlock your first badge.
+                            </p>
+                          )}
+                          {catalogBadges.slice(0, 3).map((badge) => {
                             const isPinned = activeBadgeIds.includes(badge.id);
-                            const isUnlocked = earnedBadgeSet.has(badge.id);
+                            const isUnlocked = earnedRealIds.has(badge.id);
                             return (
                               <div
                                 key={badge.id}
@@ -1369,21 +1469,13 @@ export function UnifiedProfileClient({ username }: UnifiedProfileClientProps) {
                   )}
                 </div>
 
-                {isMine && (
+                {isMine && earnedRealIds.has(selectedBadgeModal.id) && (
                   <div className="pt-2 flex items-center justify-between gap-3">
                     <button
                       type="button"
-                      onClick={() => {
-                        const currentIds = getActiveNametagBadgeIds();
-                        let updated: string[];
-                        if (currentIds.includes(selectedBadgeModal.id)) {
-                          updated = currentIds.filter((id) => id !== selectedBadgeModal.id);
-                        } else {
-                          updated = [...currentIds.slice(-2), selectedBadgeModal.id];
-                        }
-                        setActiveNametagBadgeIds(updated);
-                      }}
-                      className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                      disabled={savingFeatured}
+                      onClick={() => void handleToggleFeaturedBadge(selectedBadgeModal.id)}
+                      className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
                         activeBadgeIds.includes(selectedBadgeModal.id)
                           ? 'bg-amber-100 text-amber-950 border border-amber-300'
                           : 'bg-[var(--color-brand-primary)] text-white hover:bg-[var(--color-brand-primary-hover)]'

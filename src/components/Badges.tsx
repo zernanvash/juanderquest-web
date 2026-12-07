@@ -2,13 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  UserBadge,
-  DestinationBadge,
-  getActiveNametagBadges,
-  getUserBadges,
-  onBadgesUpdated,
-} from '@/lib/badges';
+import { UserBadge, DestinationBadge } from '@/lib/achievements-api';
 import { Sparkles, Shield, Award, HelpCircle, CheckCircle2, ExternalLink } from 'lucide-react';
 
 // ========================================================================
@@ -542,38 +536,14 @@ export interface UserBadgesRowProps {
 
 export const UserBadgesRow: React.FC<UserBadgesRowProps> = ({
   badges: customBadges,
-  userIdOrName = '',
-  isCurrentUser = false,
   size = 'xs',
   maxDisplay = 3,
   enablePreviewModal = true,
   className = '',
 }) => {
-  const [resolvedBadges, setResolvedBadges] = useState<UserBadge[]>(() => {
-    if (customBadges && customBadges.length > 0) return customBadges;
-    if (isCurrentUser) return getActiveNametagBadges();
-    if (userIdOrName) return getUserBadges(userIdOrName, isCurrentUser);
-    return [];
-  });
+  const resolvedBadges = customBadges ?? [];
 
-  useEffect(() => {
-    if (customBadges && customBadges.length > 0) {
-      setResolvedBadges(customBadges);
-      return;
-    }
-    if (isCurrentUser) {
-      setResolvedBadges(getActiveNametagBadges());
-      const unsubscribe = onBadgesUpdated(() => {
-        setResolvedBadges(getActiveNametagBadges());
-      });
-      return unsubscribe;
-    }
-    if (userIdOrName) {
-      setResolvedBadges(getUserBadges(userIdOrName, isCurrentUser));
-    }
-  }, [customBadges, userIdOrName, isCurrentUser]);
-
-  if (!resolvedBadges || resolvedBadges.length === 0) return null;
+  if (resolvedBadges.length === 0) return null;
 
   const visible = resolvedBadges.slice(0, maxDisplay);
   const remaining = resolvedBadges.length - maxDisplay;
@@ -622,7 +592,6 @@ export const UserNametag: React.FC<UserNametagProps> = ({
   displayName,
   handle,
   badges: customBadges,
-  isCurrentUser = false,
   size = 'md',
   showHandle = false,
   iconOnly = true,
@@ -630,28 +599,7 @@ export const UserNametag: React.FC<UserNametagProps> = ({
   enablePreviewModal = true,
   className = '',
 }) => {
-  const [activeBadges, setActiveBadges] = useState<UserBadge[]>(() => {
-    if (customBadges && customBadges.length > 0) return customBadges;
-    if (isCurrentUser) return getActiveNametagBadges();
-    return getUserBadges(displayName, isCurrentUser);
-  });
-
-  useEffect(() => {
-    if (customBadges && customBadges.length > 0) {
-      setActiveBadges(customBadges);
-      return;
-    }
-    if (isCurrentUser) {
-      setActiveBadges(getActiveNametagBadges());
-      const unsubscribe = onBadgesUpdated(() => {
-        setActiveBadges(getActiveNametagBadges());
-      });
-      return unsubscribe;
-    }
-    setActiveBadges(getUserBadges(displayName, isCurrentUser));
-  }, [isCurrentUser, customBadges, displayName]);
-
-  const displayBadges = customBadges ?? activeBadges;
+  const displayBadges = customBadges ?? [];
   const effectiveBadgeSize = badgeSize ?? (size === 'sm' ? 'xs' : size === 'lg' ? 'sm' : 'xs');
 
   return (

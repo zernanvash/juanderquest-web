@@ -60,6 +60,10 @@ import { QotdCard } from '@/components/stamps/QotdCard';
 import { triggerCelebration } from '@/components/CelebrationEffects';
 import { appRoutes } from '@/lib/routes';
 import { DashboardLocationRadar, type LobbyPosition } from '@/components/dashboard/DashboardLocationRadar';
+import { HomePromoPanel } from '@/components/dashboard/HomePromoPanel';
+import { CosmeticAvatar } from '@/components/cosmetics/CosmeticAvatar';
+import { ProfileBanner } from '@/components/cosmetics/ProfileBanner';
+import { DisplayName } from '@/components/cosmetics/DisplayName';
 import { LINGAYEN_ANCHOR, loadLastMapCenter } from '@/lib/spot-location-handoff';
 
 export function DashboardClient() {
@@ -270,7 +274,113 @@ export function DashboardClient() {
     <Navigation>
       {openQuizId && <QuizDialog quizId={openQuizId} onClose={closeQuiz} onPassed={handleQuizPassed} />}
       <ErrorBoundary fallbackTitle="Unable to load Explorer Dashboard">
-        <div className="max-w-7xl 2xl:max-w-[1560px] mx-auto space-y-8 pb-16">
+        <div className="max-w-7xl 2xl:max-w-[1560px] mx-auto space-y-6 pb-16">
+          {/* Home Lobby v2 Hero: real user.explorer XP bar + cosmetic banner/frame/title + Home Town pill */}
+          {user && (
+            <section
+              aria-label="Explorer lobby hero"
+              data-testid="home-lobby-hero"
+              className="relative overflow-hidden rounded-3xl border border-[#E3DFD5] bg-white shadow-xs"
+            >
+              <div className="relative h-28 sm:h-32 w-full overflow-hidden">
+                <ProfileBanner
+                  asset={user.cosmetics?.banner?.asset}
+                  seed={user.cosmetics?.banner?.seed}
+                  scrim="bottom"
+                  className="h-full w-full"
+                />
+              </div>
+              <div className="relative px-5 pb-5 sm:px-6 sm:pb-6 -mt-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="flex items-end gap-3.5 min-w-0">
+                  <div className="shrink-0 rounded-full bg-white p-1 shadow-md">
+                    <CosmeticAvatar
+                      src={user.avatarUrl}
+                      name={user.displayName}
+                      frame={user.cosmetics?.frame}
+                      size="lg"
+                    />
+                  </div>
+                  <div className="min-w-0 pt-8 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-lg sm:text-xl font-black text-[#2C221E] truncate">
+                        <DisplayName
+                          name={user.displayName}
+                          title={user.cosmetics?.title}
+                          nameColor={user.cosmetics?.nameColor}
+                        />
+                      </h1>
+                      {user.homeMunicipality && (
+                        <span
+                          data-testid="home-town-pill"
+                          className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-[#1B4332]"
+                        >
+                          <MapPin className="w-3 h-3" />
+                          <span>{user.homeMunicipality}</span>
+                        </span>
+                      )}
+                    </div>
+                    {explorer ? (
+                      <div className="space-y-1 max-w-md">
+                        <div className="flex items-center justify-between gap-3 text-xs">
+                          <span className="font-extrabold text-[#2D6A4F]">
+                            Level {explorer.level} · {explorer.title}
+                          </span>
+                          <span className="font-mono font-bold text-[var(--color-text-muted)]">
+                            {(explorer.xp + bonusXp).toLocaleString()} / {explorer.nextLevelXp.toLocaleString()} XP
+                          </span>
+                        </div>
+                        <div
+                          className="h-2 rounded-full bg-[#EFECE6] overflow-hidden"
+                          role="progressbar"
+                          aria-label="Explorer level progress"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={currentLevelProgress}
+                        >
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#2D6A4F] to-[#FFB703] transition-[width] duration-500"
+                            style={{ width: `${currentLevelProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs font-semibold text-[var(--color-text-muted)]">
+                        {user.points.toLocaleString()} mJDQ · Welcome back, Explorer
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href="/almanac"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] hover:bg-white px-3 py-2 text-xs font-bold text-[#582F0E] transition"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-[#2D6A4F]" />
+                    <span>Almanac</span>
+                  </Link>
+                  <Link
+                    href="/recap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] hover:bg-white px-3 py-2 text-xs font-bold text-[#582F0E] transition"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#FFB703]" />
+                    <span>Juander Recap</span>
+                  </Link>
+                  <Link
+                    href="/laro"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3DFD5] bg-[#FAF9F5] hover:bg-white px-3 py-2 text-xs font-bold text-[#582F0E] transition"
+                  >
+                    <Trophy className="w-3.5 h-3.5 text-[#D97706]" />
+                    <span>Laro Boards</span>
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Dismissible Promo / Feedback Panel from GET /app/version */}
+          <HomePromoPanel />
+
           {/* Plan 71 main lobby: 1 where you are + today's gem, 2 daily loop, 3 calendar, 4 play & community. */}
           {/* Row 1: Explorer command deck */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

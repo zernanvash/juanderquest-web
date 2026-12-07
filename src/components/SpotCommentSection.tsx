@@ -21,8 +21,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { triggerCelebration } from './CelebrationEffects';
-import { UserBadgeChip, UserBadgesRow } from '@/components/Badges';
-import { getActiveNametagBadges, SAMPLE_USER_BADGES } from '@/lib/badges';
+import { UserBadgesRow } from '@/components/Badges';
 import { CosmeticAvatar } from '@/components/cosmetics/CosmeticAvatar';
 import { DisplayName } from '@/components/cosmetics/DisplayName';
 

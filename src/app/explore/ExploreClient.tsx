@@ -30,7 +30,6 @@ import { SpotReportModal } from '@/components/SpotReportModal';
 import { PixelHeart } from '@/components/PixelIcons';
 import { api, getLocalLikedSpots, toggleSpotLike, type SpotModel } from '@/lib/api';
 import { UserNametag, UserBadgesRow } from '@/components/Badges';
-import { getActiveNametagBadges } from '@/lib/badges';
 import { DailyStampsCard } from '@/components/stamps/DailyStampsCard';
 import { QotdCard } from '@/components/stamps/QotdCard';
 
@@ -39,12 +38,8 @@ import { getCategoryIllustrationUrl } from '@/components/DestinationMedia';
 import { MissionPill } from '@/components/MissionPill';
 import { useMissionHighlight } from '@/lib/mission-guidance';
 
-// Plan 126e: no badges invented from a name hash. Only the signed-in traveler's own equipped
-// nametag badges are shown; other authors show none until the API sends real badges.
-function getAuthorBadges(authorName: string, currentUser?: { displayName?: string }) {
-  if (currentUser?.displayName && authorName.toLowerCase() === currentUser.displayName.toLowerCase()) {
-    return getActiveNametagBadges();
-  }
+// Plan 129 WP-4: no mock badge fallbacks; render only real server-provided badges.
+function getAuthorBadges() {
   return [];
 }
 
@@ -639,7 +634,7 @@ export function ExploreClient({
                             <span>Shared by</span>
                             <UserNametag
                               displayName={displayAuthorName}
-                              badges={getAuthorBadges(displayAuthorName, user ?? undefined)}
+                              badges={getAuthorBadges()}
                               size="md"
                             />
                           </span>

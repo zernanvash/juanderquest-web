@@ -57,7 +57,6 @@ import { PixelHeart } from '@/components/PixelIcons';
 import { SpotCommentSection } from '@/components/SpotCommentSection';
 import { useSavedLibrary } from '@/lib/saved-library';
 import { UserNametag } from '@/components/Badges';
-import { getActiveNametagBadges } from '@/lib/badges';
 import { SpotPresenceController, SpotPresenceState, SPOT_CHROME_IDLE_MS } from '@/lib/spot-ui-presence';
 import { SpotGestureHandler } from '@/lib/spot-ui-gestures';
 import { getAvailableChapters, scrollToChapter } from '@/lib/spot-ui-chapters';
@@ -66,11 +65,7 @@ import SignInSheet from '@/components/SignInSheet';
 import { MissionPill } from '@/components/MissionPill';
 import { useMissionHighlight } from '@/lib/mission-guidance';
 
-function getAuthorBadges(authorName: string, currentUser?: { displayName?: string }) {
-  // Plan 126e: only the signed-in user's own equipped badges; never invent badges for other authors.
-  if (currentUser?.displayName && authorName.toLowerCase() === currentUser.displayName.toLowerCase()) {
-    return getActiveNametagBadges();
-  }
+function getAuthorBadges() {
   return [];
 }
 
@@ -1018,7 +1013,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initia
                       <span>Shared by</span>
                       <UserNametag
                         displayName={spot.sourceName}
-                        badges={getAuthorBadges(spot.sourceName, user ?? undefined)}
+                        badges={getAuthorBadges()}
                         size="sm"
                       />
                     </span>
