@@ -1,21 +1,40 @@
 'use client';
 
-import React, { useReducer, useEffect, useState, useCallback } from 'react';
+import React, { useReducer, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
   Save,
   Send,
   AlertCircle,
   QrCode,
   Sparkles,
+  Store,
+  HandCoins,
 } from 'lucide-react';
 import { QuestBuilderState, BuilderTask, QUEST_CATEGORIES, questCategoryOrDefault } from './types';
 import { TaskList } from './TaskList';
 import { TravelerPreview } from './TravelerPreview';
 import { validateQuestBuilder, ValidationError } from './taskValidation';
 import { api } from '@/lib/api';
+import { listSponsorDirectory, type SponsorMerchant } from '@/lib/funding-api';
+
+const BUILDER_STEPS = [
+  { id: 1, label: 'Basics' },
+  { id: 2, label: 'Category & Reward' },
+  { id: 3, label: 'Order Mode' },
+  { id: 4, label: 'Tasks (5 Types)' },
+  { id: 5, label: 'Merchant Sponsors' },
+  { id: 6, label: 'Traveler Preview' },
+  { id: 7, label: 'Review & Publish' },
+] as const;
+
+type BuilderStepId = (typeof BUILDER_STEPS)[number]['id'];
 
 interface QuestBuilderProps {
   initialQuest?: any;
@@ -32,6 +51,7 @@ interface QuestBuilderProps {
 
 type Action =
   | { type: 'SET_FIELD'; field: keyof QuestBuilderState; value: any }
+  | { type: 'RESTORE_DRAFT'; state: QuestBuilderState }
   | { type: 'ADD_TASK'; task: BuilderTask }
   | { type: 'UPDATE_TASK'; index: number; task: BuilderTask }
   | { type: 'MOVE_TASK_UP'; index: number }
@@ -40,6 +60,8 @@ type Action =
 
 function builderReducer(state: QuestBuilderState, action: Action): QuestBuilderState {
   switch (action.type) {
+    case 'RESTORE_DRAFT':
+      return { ...action.state };
     case 'SET_FIELD':
       return { ...state, [action.field]: action.value };
     case 'ADD_TASK':
@@ -142,11 +164,58 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
   const [clientErrors, setClientErrors] = useState<ValidationError[]>([]);
   const [serverError, setServerError] = useState('');
   const [isDirty, setIsDirty] = useState(false);
+  const [currentStep, setCurrentStep] = useState<BuilderStepId>(1);
+  const [draftStorageKey] = useState(() => `jdq_quest_builder_draft_${initialQuest?.id || destination.id}`);
+  const [recoverableDraft, setRecoverableDraft] = useState<{ savedAt: string; state: QuestBuilderState } | null>(null);
+  const [nearbySponsors, setNearbySponsors] = useState<SponsorMerchant[]>([]);
+  const [sponsorsLoading, setSponsorsLoading] = useState(false);
 
-  // Mark dirty on edits
+  // Check for saved local draft on mount
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { savedAt?: string; state?: QuestBuilderState };
+      if (parsed?.state && Array.isArray(parsed.state.tasks)) {
+        setRecoverableDraft({ savedAt: parsed.savedAt || '', state: parsed.state });
+      }
+    } catch {
+      // Ignore malformed localStorage
+    }
+  }, [draftStorageKey]);
+
+  // Auto-save local draft when dirty
   useEffect(() => {
     setIsDirty(true);
-  }, [state]);
+    try {
+      window.localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({ savedAt: new Date().toISOString(), state })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [state, draftStorageKey]);
+
+  // Load nearby merchant sponsors when editing an existing quest
+  useEffect(() => {
+    if (!initialQuest?.id) return;
+    let active = true;
+    setSponsorsLoading(true);
+    listSponsorDirectory(initialQuest.id, '', { lat: destination.lat, lng: destination.lng })
+      .then((res) => {
+        if (active) setNearbySponsors(res.items ?? []);
+      })
+      .catch(() => {
+        if (active) setNearbySponsors([]);
+      })
+      .finally(() => {
+        if (active) setSponsorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialQuest?.id, destination.lat, destination.lng]);
 
   // Dirty navigation confirmation
   useEffect(() => {
@@ -217,6 +286,11 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
       }
 
       setIsDirty(false);
+      try {
+        window.localStorage.removeItem(draftStorageKey);
+      } catch {
+        // Ignore storage errors
+      }
       const questId = res.data?.data?.id || initialQuest?.id;
 
       if (targetStatus === 'published' && questId) {
@@ -321,14 +395,86 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
         </div>
       )}
 
+      {recoverableDraft && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-950" role="status">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>
+              <strong>Unsaved local draft found</strong>
+              {recoverableDraft.savedAt ? ` (${new Date(recoverableDraft.savedAt).toLocaleString()})` : ''}. Resume where you left off?
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                dispatch({ type: 'RESTORE_DRAFT', state: recoverableDraft.state });
+                setRecoverableDraft(null);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#2D6A4F] text-white font-bold cursor-pointer"
+            >
+              Restore draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try { window.localStorage.removeItem(draftStorageKey); } catch {}
+                setRecoverableDraft(null);
+              }}
+              className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-emerald-900 font-bold cursor-pointer"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Plan 118 7-Step Stepper Bar */}
+      <nav aria-label="Quest builder steps" className="overflow-x-auto no-scrollbar">
+        <ol className="flex items-center gap-2 min-w-max pb-1">
+          {BUILDER_STEPS.map((step) => {
+            const active = currentStep === step.id;
+            const completed = currentStep > step.id;
+            return (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(step.id)}
+                  aria-current={active ? 'step' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    active
+                      ? 'bg-[#2D6A4F] text-white border-[#2D6A4F] shadow-xs'
+                      : completed
+                      ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
+                  }`}
+                >
+                  <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
+                    active ? 'bg-white/20 text-white' : completed ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-600'
+                  }`}>
+                    {completed ? <Check className="w-3 h-3" /> : step.id}
+                  </span>
+                  <span>{step.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Form: Basics & Task List */}
-        <div className="lg:col-span-7 space-y-8">
-          {/* Basics Card */}
+        {/* Left Form: 7-Step Guided Sections */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Step 1–3: Basics, Category & Reward, Order Mode */}
+          {(currentStep === 1 || currentStep === 2 || currentStep === 3) && (
           <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-2xs space-y-4">
             <h3 className="text-sm font-black uppercase text-[var(--color-text-muted)] tracking-wider">
-              Quest Basics
+              {currentStep === 1
+                ? 'Step 1 · Quest Basics'
+                : currentStep === 2
+                ? 'Step 2 · Category & Reward'
+                : 'Step 3 · Step Ordering'}
             </h3>
 
             <div className="space-y-1.5">
@@ -413,8 +559,10 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
               </div>
             </div>
           </div>
+          )}
 
-          {/* Task List */}
+          {/* Step 4: Task List (all 5 task types) */}
+          {currentStep === 4 && (
           <TaskList
             tasks={state.tasks}
             destinationCoords={{ lat: destination.lat, lng: destination.lng }}
@@ -425,6 +573,177 @@ export function QuestBuilder({ initialQuest, destination, isNew = false }: Quest
             onMoveDown={(index) => dispatch({ type: 'MOVE_TASK_DOWN', index })}
             onDeleteTask={(index) => dispatch({ type: 'DELETE_TASK', index })}
           />
+          )}
+
+          {/* Step 5: Nearby Merchant Sponsor Invites */}
+          {currentStep === 5 && (
+            <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black uppercase text-[var(--color-text-muted)] tracking-wider flex items-center gap-1.5">
+                    <Store className="w-4 h-4 text-[#2D6A4F]" />
+                    <span>Step 5 · Nearby Merchant Sponsors</span>
+                  </h3>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Invite verified local merchants near {destination.name} to co-fund reward points or offer voucher perks.
+                  </p>
+                </div>
+                {initialQuest?.id && (
+                  <Link
+                    href={`/funding?quest_id=${encodeURIComponent(initialQuest.id)}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D6A4F] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1B4332]"
+                  >
+                    <HandCoins className="w-3.5 h-3.5" />
+                    <span>Open Funding Round</span>
+                  </Link>
+                )}
+              </div>
+
+              {!initialQuest?.id ? (
+                <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-5 text-xs text-stone-600 space-y-2">
+                  <p className="font-bold text-stone-800">Save your draft first to invite nearby merchants.</p>
+                  <p>Once your quest has an ID, verified merchants in the area will appear here and in the Funding Round manager.</p>
+                </div>
+              ) : sponsorsLoading ? (
+                <p className="text-xs text-stone-500 py-4">Loading nearby merchants…</p>
+              ) : nearbySponsors.length === 0 ? (
+                <div className="rounded-2xl border border-stone-200 bg-stone-50 p-5 text-xs text-stone-600">
+                  No verified merchants found nearby yet. You can still publish your quest or configure self-funding in{' '}
+                  <Link href={`/funding?quest_id=${encodeURIComponent(initialQuest.id)}`} className="font-bold text-[#2D6A4F] underline">
+                    Eco-Quest Funding
+                  </Link>.
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {nearbySponsors.slice(0, 6).map((merchant) => (
+                    <li
+                      key={merchant.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 p-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-stone-900">
+                          {merchant.name}
+                          {merchant.same_municipality && (
+                            <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                              Nearby
+                            </span>
+                          )}
+                        </p>
+                        {merchant.vouchers?.length ? (
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            {merchant.vouchers.length} active voucher perk{merchant.vouchers.length === 1 ? '' : 's'} available
+                          </p>
+                        ) : null}
+                      </div>
+                      <Link
+                        href={`/funding?quest_id=${encodeURIComponent(initialQuest.id)}`}
+                        className="rounded-xl border border-[#2D6A4F] px-3 py-1.5 text-xs font-bold text-[#2D6A4F] hover:bg-emerald-50"
+                      >
+                        Invite sponsor
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Step 6: Live Traveler Preview focus */}
+          {currentStep === 6 && (
+            <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-2xs space-y-4">
+              <h3 className="text-sm font-black uppercase text-[var(--color-text-muted)] tracking-wider">
+                Step 6 · Live Traveler Preview
+              </h3>
+              <p className="text-xs text-stone-600">
+                Review how travelers will see your quest card, step sequence, and verification requirements before publishing.
+              </p>
+              <TravelerPreview
+                title={state.title}
+                category={state.category}
+                rewardPoints={state.reward_points}
+                stepOrderMode={state.step_order_mode}
+                tasks={state.tasks}
+              />
+            </div>
+          )}
+
+          {/* Step 7: Review & Publish Checklist */}
+          {currentStep === 7 && (
+            <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-2xs space-y-4">
+              <h3 className="text-sm font-black uppercase text-[var(--color-text-muted)] tracking-wider">
+                Step 7 · Review &amp; Publish
+              </h3>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl bg-stone-50 p-3">
+                  <dt className="text-stone-500 font-semibold">Title</dt>
+                  <dd className="font-bold text-stone-900 mt-0.5">{state.title || '—'}</dd>
+                </div>
+                <div className="rounded-xl bg-stone-50 p-3">
+                  <dt className="text-stone-500 font-semibold">Category &amp; Reward</dt>
+                  <dd className="font-bold text-stone-900 mt-0.5">
+                    {state.category} · {state.reward_points} pts
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-stone-50 p-3">
+                  <dt className="text-stone-500 font-semibold">Step Order</dt>
+                  <dd className="font-bold text-stone-900 mt-0.5">
+                    {state.step_order_mode === 'sequential' ? 'Sequential (in order)' : 'Free (any order)'}
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-stone-50 p-3">
+                  <dt className="text-stone-500 font-semibold">Tasks Configured</dt>
+                  <dd className="font-bold text-stone-900 mt-0.5">
+                    {state.tasks.length} task{state.tasks.length === 1 ? '' : 's'}
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={saving || publishing}
+                  onClick={() => handleSaveOrPublish('draft')}
+                  className="px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5 inline mr-1.5" />
+                  {saving ? 'Saving…' : 'Save Draft'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving || publishing}
+                  onClick={() => handleSaveOrPublish('published')}
+                  className="px-5 py-2.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5 inline mr-1.5" />
+                  {publishing ? 'Publishing…' : 'Publish Quest'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Step Footer Prev/Next */}
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              disabled={currentStep === 1}
+              onClick={() => setCurrentStep((s) => Math.max(1, s - 1) as BuilderStepId)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Previous</span>
+            </button>
+            <span className="text-xs font-bold text-stone-500">
+              Step {currentStep} of {BUILDER_STEPS.length}
+            </span>
+            <button
+              type="button"
+              disabled={currentStep === 7}
+              onClick={() => setCurrentStep((s) => Math.min(7, s + 1) as BuilderStepId)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D6A4F] px-4 py-2 text-xs font-bold text-white hover:bg-[#1B4332] disabled:opacity-40 cursor-pointer"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Right Preview Column (Sticky) */}

@@ -18,6 +18,7 @@ import {
   ExternalLink,
   ListOrdered,
   RotateCw,
+  Download,
 } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
 import { fetchRoute, isStraightLineFallback, RouteModel, api, SpotModel, normalizeSpot } from '@/lib/api';
@@ -27,15 +28,17 @@ import { createBaseTileLayer, MAP_MAP_MAX_ZOOM } from '@/lib/map-tiles';
 import { PH_LEAFLET_BOUNDS } from '@/lib/map-bounds';
 import { MapWorkspacePanel, MobileSnapState, MapWorkspaceTab } from '@/components/MapWorkspacePanel';
 import { RouteFallbackNotice } from '@/components/RouteFallbackNotice';
+import { AppBridgeCard } from '@/components/AppBridgeCard';
+import { buildRouteGpx } from '@/lib/gpx';
 
 function NavigateContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const destNameParam = searchParams.get('name') || 'Hundred Islands';
-  const destLatParam = parseFloat(searchParams.get('lat') || '16.2045');
-  const destLngParam = parseFloat(searchParams.get('lng') || '120.0435');
-  const destAddressParam = searchParams.get('address') || 'Alaminos City, Pangasinan';
+  const destNameParam = searchParams.get('name') || 'Selected Destination';
+  const destLatParam = parseFloat(searchParams.get('lat') || '16.0218');
+  const destLngParam = parseFloat(searchParams.get('lng') || '120.2319');
+  const destAddressParam = searchParams.get('address') || '';
 
   const [destination, setDestination] = useState({
     name: destNameParam,
@@ -124,6 +127,24 @@ function NavigateContent() {
   useEffect(() => {
     acquireLocation();
   }, [acquireLocation]);
+
+  const handleExportGpx = useCallback(() => {
+    if (!route || route.coordinates.length === 0) return;
+    const gpx = buildRouteGpx(route, destination.name);
+    const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const slug = destination.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'route';
+    link.href = url;
+    link.download = `juanderquest-${slug}.gpx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, [route, destination.name]);
 
   // 2. Fetch Route from Valhalla backend service
   const loadRoute = useCallback(async () => {
@@ -499,7 +520,7 @@ function NavigateContent() {
                 <div>
                   <span className="text-xs font-black text-[#582F0E] block leading-tight">Anti-Crowd Diversion</span>
                   <span className="text-[10px] text-[var(--color-text-muted)] font-semibold block">
-                    Bypasses surging Pangasinan tourist bottlenecks
+                    Bypasses surging tourist bottlenecks
                   </span>
                 </div>
               </div>
@@ -537,18 +558,37 @@ function NavigateContent() {
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-[#E8DCB8]/60 flex items-center justify-between text-[11px]">
+                <div className="pt-2 border-t border-[#E8DCB8]/60 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="text-[var(--color-text-muted)] font-semibold">{route.maneuvers.length} Navigation steps ready</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('guidance')}
-                    className="text-[#2D6A4F] font-black hover:underline cursor-pointer"
-                  >
-                    View Guidance →
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleExportGpx}
+                      className="inline-flex items-center gap-1 text-[#582F0E] font-bold hover:underline cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export GPX</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('guidance')}
+                      className="text-[#2D6A4F] font-black hover:underline cursor-pointer"
+                    >
+                      View Guidance →
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+
+            {/* Mobile Live Navigation QR Handoff */}
+            <AppBridgeCard
+              compact
+              title="Start Live Navigation on Phone"
+              description="Scan this QR code or copy the link to launch voice-guided turn-by-turn navigation in the JuanDerQuest Android app."
+              targetPath={`/navigate?name=${encodeURIComponent(destination.name)}&lat=${destination.lat}&lng=${destination.lng}`}
+              capabilityLabel="Live GPS Navigation"
+            />
 
             {/* External Navigation Trigger */}
             <div className="pt-1">

@@ -22,7 +22,7 @@ export const submitFundingPlan=(id:string)=>data<FundingPlanModel>(api.post(`/fu
 export const closeFundingPlan=(id:string)=>data<FundingPlanModel>(api.post(`/funding-plans/${encodeURIComponent(id)}/close`,{idempotency_key:uuid()}));
 export const cancelFundingPlan=(id:string)=>data<FundingPlanModel>(api.post(`/funding-plans/${encodeURIComponent(id)}/cancel`,{idempotency_key:uuid()}));
 export const extendFundingPlan=(id:string,ends_at:string)=>data<FundingPlanModel>(api.post(`/funding-plans/${encodeURIComponent(id)}/extend`,{ends_at,idempotency_key:uuid()}));
-export const listSponsorDirectory=(questId:string,q='')=>data<{items:SponsorMerchant[]}>(api.get('/sponsor-directory',{params:{quest_id:questId,q}}));
+export const listSponsorDirectory=(questId:string,q='',coords?:{lat?:number;lng?:number})=>data<{items:SponsorMerchant[]}>(api.get('/sponsor-directory',{params:{quest_id:questId,q,...(coords?.lat!==undefined&&coords?.lng!==undefined?{lat:coords.lat,lng:coords.lng}:{})}}));
 export const requestQuestSponsorship=(planId:string,merchant_id:string,terms:SponsorTerms)=>data(api.post(`/funding-plans/${encodeURIComponent(planId)}/sponsorships`,{merchant_id,...terms,idempotency_key:uuid()}));
 export const withdrawQuestSponsorship=(id:string)=>data(api.post(`/sponsorships/${encodeURIComponent(id)}/withdraw`,{idempotency_key:uuid()}));
 export const acceptSponsorshipCounter=(id:string,terms_version:number)=>data(api.post(`/sponsorships/${encodeURIComponent(id)}/accept-counter`,{terms_version,idempotency_key:uuid()}));

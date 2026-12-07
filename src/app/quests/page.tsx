@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { api, normalizeQuest, QuestModel, fetchCampaigns, CampaignModel } from '@/lib/api';
+import { api, normalizeQuest, normalizeSubmission, QuestModel, SubmissionModel, fetchCampaigns, CampaignModel } from '@/lib/api';
 import { fetchWithCache } from '@/lib/cache';
 import { useAuth } from '@/lib/auth';
 import { Navigation } from '@/components/Navigation';
@@ -61,11 +61,18 @@ function QuestsContent() {
   const router = useRouter();
 
   const tabParam = searchParams.get('tab');
+  const statusParam = searchParams.get('status');
   const [activeTab, setActiveTab] = useState<'trails' | 'campaigns'>(
     tabParam === 'campaigns' ? 'campaigns' : 'trails'
   );
+  const [questBucket, setQuestBucket] = useState<'available' | 'in_progress' | 'saved' | 'completed'>(
+    statusParam === 'in_progress' || statusParam === 'saved' || statusParam === 'completed'
+      ? statusParam
+      : 'available'
+  );
 
   const [quests, setQuests] = useState<QuestModel[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionModel[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [questError, setQuestError] = useState<string | null>(null);
@@ -86,14 +93,17 @@ function QuestsContent() {
     } else if (tabParam === 'trails') {
       setActiveTab('trails');
     }
-  }, [tabParam]);
+    if (statusParam === 'in_progress' || statusParam === 'saved' || statusParam === 'completed' || statusParam === 'available') {
+      setQuestBucket(statusParam);
+    }
+  }, [tabParam, statusParam]);
 
   const loadData = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setQuestError(null);
     setCampaignError(null);
     try {
-      const [questsResult, campaignsResult] = await Promise.allSettled([
+      const [questsResult, campaignsResult, subsResult] = await Promise.allSettled([
         fetchWithCache(
           'quests_feed',
           async () => {
@@ -104,19 +114,27 @@ function QuestsContent() {
           { ttlMs: 120_000, forceRefresh }
         ),
         fetchCampaigns(),
+        user
+          ? api.get('/submissions').then((res) =>
+              res.data?.success
+                ? (res.data.data as Parameters<typeof normalizeSubmission>[0][]).map(normalizeSubmission)
+                : []
+            )
+          : Promise.resolve([] as SubmissionModel[]),
       ]);
 
       if (questsResult.status === 'fulfilled') setQuests(questsResult.value.data);
       else setQuestError('Could not reach the quest server.');
       if (campaignsResult.status === 'fulfilled') setCampaigns(campaignsResult.value);
       else setCampaignError('Event previews could not be loaded.');
+      if (subsResult.status === 'fulfilled') setSubmissions(subsResult.value);
     } catch {
       setQuestError('Could not reach the quest server.');
       setCampaignError('Event previews could not be loaded.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     loadData();
@@ -140,8 +158,22 @@ function QuestsContent() {
     router.replace(url, { scroll: false });
   };
 
-  const { mainQuests, practiceQuests } = useMemo(() => {
-    const matching = quests.filter((q) => {
+  const completedQuestIds = useMemo(
+    () => new Set(submissions.filter((s) => s.status === 'approved').map((s) => s.questId)),
+    [submissions]
+  );
+  const inProgressQuestIds = useMemo(
+    () =>
+      new Set(
+        submissions
+          .filter((s) => s.status === 'pending' && !completedQuestIds.has(s.questId))
+          .map((s) => s.questId)
+      ),
+    [submissions, completedQuestIds]
+  );
+
+  const { mainQuests, practiceQuests, bucketCounts } = useMemo(() => {
+    const baseMatching = quests.filter((q) => {
       const matchCat = activeTrailCategory === 'all' || q.category === activeTrailCategory;
       const matchSearch =
         searchQuery === '' ||
@@ -149,6 +181,19 @@ function QuestsContent() {
         q.locationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         q.description.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchSearch;
+    });
+    const nonPractice = baseMatching.filter((q) => !(q.isTest || /^SIM\s*[•·-]/i.test(q.title)));
+    const counts = {
+      available: nonPractice.length,
+      in_progress: nonPractice.filter((q) => inProgressQuestIds.has(q.id)).length,
+      saved: nonPractice.filter((q) => isSaved('quests', q.id)).length,
+      completed: nonPractice.filter((q) => completedQuestIds.has(q.id)).length,
+    };
+    const matching = baseMatching.filter((q) => {
+      if (questBucket === 'in_progress') return inProgressQuestIds.has(q.id);
+      if (questBucket === 'saved') return isSaved('quests', q.id);
+      if (questBucket === 'completed') return completedQuestIds.has(q.id);
+      return true;
     });
     const main: QuestModel[] = [];
     const practice: QuestModel[] = [];
@@ -159,8 +204,8 @@ function QuestsContent() {
         main.push(q);
       }
     }
-    return { mainQuests: main, practiceQuests: practice };
-  }, [quests, activeTrailCategory, searchQuery]);
+    return { mainQuests: main, practiceQuests: practice, bucketCounts: counts };
+  }, [quests, activeTrailCategory, searchQuery, questBucket, inProgressQuestIds, completedQuestIds, isSaved]);
 
   const filteredQuests = mainQuests;
 
@@ -344,8 +389,19 @@ function QuestsContent() {
                   {COPY.quest.titlePlural}
                 </h1>
                 <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed max-w-xl">
-                  Explore location-based Eco-Quests across Pangasinan. Physical visits on-site unlock points, badges, and verified traveler progression.
+                  Explore location-based Eco-Quests across the Philippines. Physical visits on-site unlock points, badges, and verified traveler progression.
                 </p>
+                {user && (
+                  <div className="pt-1">
+                    <Link
+                      href="/my-quests"
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-brand-primary)] hover:underline"
+                    >
+                      <span>Manage My Authored Quests</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {/* Segmented Tab Switcher */}
@@ -381,6 +437,42 @@ function QuestsContent() {
                 </button>
               </div>
             </div>
+
+            {/* Quest Status Sub-Tabs (Available / In-Progress / Saved / Completed) */}
+            {activeTab === 'trails' && (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-[var(--color-border-subtle)]" role="tablist" aria-label="Quest progress filters">
+                {(
+                  [
+                    { id: 'available', label: 'Available', count: bucketCounts.available },
+                    { id: 'in_progress', label: 'In-Progress', count: bucketCounts.in_progress },
+                    { id: 'saved', label: 'Saved', count: bucketCounts.saved },
+                    { id: 'completed', label: 'Completed', count: bucketCounts.completed },
+                  ] as const
+                ).map((bucket) => (
+                  <button
+                    key={bucket.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={questBucket === bucket.id}
+                    onClick={() => setQuestBucket(bucket.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                      questBucket === bucket.id
+                        ? 'bg-[#1B4332] text-white shadow-xs'
+                        : 'bg-[var(--color-bg-subtle)] text-[var(--color-brand-brown)] hover:bg-stone-200/70'
+                    }`}
+                  >
+                    <span>{bucket.label}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                        questBucket === bucket.id ? 'bg-white/20 text-white' : 'bg-white text-[var(--color-text-muted)]'
+                      }`}
+                    >
+                      {bucket.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Event previews status bar */}
             {activeTab === 'campaigns' && (

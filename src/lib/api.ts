@@ -113,7 +113,7 @@ export interface QuestModel {
     step_order: number;
     title: string;
     description: string;
-    checkpoint_type: 'location' | 'qr' | 'photo' | 'action';
+    checkpoint_type: 'location' | 'qr' | 'photo' | 'action' | 'ar';
     required: boolean;
     gps_lat?: number;
     gps_lng?: number;
@@ -166,6 +166,7 @@ export interface QuestProgressModel {
   quest_id: string;
   has_completed: boolean;
   active_attempt: QuestAttemptModel | null;
+  steps?: Array<{ step_order: number; status: string }>;
 }
 
 export interface PayoutRecipient {
@@ -677,7 +678,7 @@ export interface CreateAuthorQuestInput {
     step_order: number;
     title: string;
     description: string;
-    checkpoint_type: 'location' | 'qr' | 'photo' | 'action';
+    checkpoint_type: 'location' | 'qr' | 'photo' | 'action' | 'ar';
     required?: boolean;
     gps_lat?: number;
     gps_lng?: number;

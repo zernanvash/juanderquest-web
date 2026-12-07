@@ -9,34 +9,84 @@ import { useRequireAuth } from '@/lib/auth';
 import { Navigation } from '@/components/Navigation';
 import { Skeleton } from '@/components/Skeleton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { History, CheckCircle2, XCircle, Clock, MapPin } from 'lucide-react';
+import { History, CheckCircle2, XCircle, Clock, MapPin, Flag, Loader2 } from 'lucide-react';
+
+interface EconomyReservation {
+  id: string;
+  quest_id: string;
+  submission_id: string | null;
+  status: string;
+  appeal_until: string | null;
+}
 
 export default function HistoryPage() {
   const { isReady } = useRequireAuth();
   const [submissions, setSubmissions] = useState<SubmissionModel[]>([]);
+  const [reservations, setReservations] = useState<EconomyReservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [appealingSubId, setAppealingSubId] = useState<string | null>(null);
+  const [appealReason, setAppealReason] = useState('');
+  const [appealBusy, setAppealBusy] = useState(false);
+  const [appealError, setAppealError] = useState<string | null>(null);
+  const [appealedIds, setAppealedIds] = useState<Record<string, boolean>>({});
 
   const fetchSubmissions = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const { data: rawSubmissions } = await fetchWithCache(
-        'user_submissions',
-        async () => {
-          const res = await api.get('/submissions');
-          if (!res.data?.success) throw new Error('Submissions unavailable');
-          return (res.data.data as Parameters<typeof normalizeSubmission>[0][]).map(normalizeSubmission);
-        },
-        { ttlMs: 60_000, forceRefresh }
-      );
+      const [{ data: rawSubmissions }, reservationsRes] = await Promise.all([
+        fetchWithCache(
+          'user_submissions',
+          async () => {
+            const res = await api.get('/submissions');
+            if (!res.data?.success) throw new Error('Submissions unavailable');
+            return (res.data.data as Parameters<typeof normalizeSubmission>[0][]).map(normalizeSubmission);
+          },
+          { ttlMs: 60_000, forceRefresh }
+        ),
+        api
+          .get<{ success: boolean; data?: { items?: EconomyReservation[] } }>('/economy/me/reservations')
+          .then((r) => (r.data?.success ? r.data.data?.items ?? [] : []))
+          .catch(() => [] as EconomyReservation[]),
+      ]);
       setSubmissions(rawSubmissions);
+      setReservations(reservationsRes);
     } catch {
       setError('Could not reach the quest server.');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const findReservationForSubmission = (sub: SubmissionModel): EconomyReservation | undefined =>
+    reservations.find(
+      (r) =>
+        r.submission_id === sub.id ||
+        (r.quest_id === sub.questId && (r.status === 'rejected' || r.status === 'appealed'))
+    );
+
+  const handleSubmitAppeal = async (subId: string, reservationId: string) => {
+    const trimmed = appealReason.trim();
+    if (trimmed.length < 10) {
+      setAppealError('Please explain why this proof should be reviewed again (at least 10 characters).');
+      return;
+    }
+    setAppealBusy(true);
+    setAppealError(null);
+    try {
+      await api.post(`/economy/reservations/${encodeURIComponent(reservationId)}/appeal`, { reason: trimmed });
+      setAppealedIds((prev) => ({ ...prev, [subId]: true }));
+      setAppealingSubId(null);
+      setAppealReason('');
+      await fetchSubmissions(true);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
+      setAppealError(apiErr?.response?.data?.error?.message || 'Could not submit appeal right now.');
+    } finally {
+      setAppealBusy(false);
+    }
+  };
 
   useEffect(() => {
     fetchSubmissions();
@@ -135,6 +185,83 @@ export default function HistoryPage() {
                     {sub.rejectionReason && (
                       <div className="text-xs text-red-600 font-medium">Reason: {sub.rejectionReason}</div>
                     )}
+
+                    {isRejected && (() => {
+                      const reservation = findReservationForSubmission(sub);
+                      const alreadyAppealed = appealedIds[sub.id] || reservation?.status === 'appealed';
+                      const appealOpen =
+                        Boolean(reservation) &&
+                        !alreadyAppealed &&
+                        (!reservation?.appeal_until || new Date(reservation.appeal_until).getTime() > Date.now());
+
+                      if (alreadyAppealed) {
+                        return (
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900">
+                            <Flag className="w-3.5 h-3.5" />
+                            <span>Appeal submitted — awaiting re-review</span>
+                          </div>
+                        );
+                      }
+
+                      if (!appealOpen || !reservation) return null;
+
+                      return appealingSubId === sub.id ? (
+                        <div className="mt-2 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 max-w-lg">
+                          <label className="block text-xs font-bold text-[var(--color-brand-brown)]">
+                            Appeal rejection
+                            <textarea
+                              rows={3}
+                              maxLength={2000}
+                              value={appealReason}
+                              onChange={(e) => setAppealReason(e.target.value)}
+                              placeholder="Explain why your proof meets the quest requirements (min. 10 characters)…"
+                              className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white p-2 text-xs text-stone-800 focus:border-[var(--color-brand-primary)] focus:outline-none"
+                            />
+                          </label>
+                          {appealError && (
+                            <p role="alert" className="text-xs font-semibold text-red-700">
+                              {appealError}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={appealBusy}
+                              onClick={() => void handleSubmitAppeal(sub.id, reservation.id)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-brand-primary)] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                            >
+                              {appealBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                              <span>Submit appeal</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={appealBusy}
+                              onClick={() => {
+                                setAppealingSubId(null);
+                                setAppealReason('');
+                                setAppealError(null);
+                              }}
+                              className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppealingSubId(sub.id);
+                            setAppealReason('');
+                            setAppealError(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800 hover:bg-red-100 transition cursor-pointer"
+                        >
+                          <Flag className="w-3.5 h-3.5" />
+                          <span>Appeal rejection</span>
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   <div className="text-right shrink-0 space-y-1">

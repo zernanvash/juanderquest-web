@@ -37,7 +37,8 @@ export function QrSheet({ data, onBack }: QrSheetProps) {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 print:max-w-none print:px-0 print:py-0 print:space-y-4">
+      <style>{`@media print { @page { size: auto; margin: 12mm; } body { background: #ffffff !important; } }`}</style>
       {/* Screen-only Controls */}
       <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs print:hidden">
         <div>

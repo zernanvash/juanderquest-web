@@ -84,7 +84,7 @@ export default function QrSheetPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5]">
+    <div className="min-h-screen bg-[#FAF9F5] print:min-h-0 print:bg-white">
       <QrSheet data={current.data} />
     </div>
   );

@@ -1,15 +1,5 @@
-import { TrailClient } from './TrailClient';
-import { pageMetadata } from '@/lib/page-metadata';
-
-export const metadata = {
-  ...pageMetadata(
-    'The Trail — Sovereign Route & Stop Planner',
-    'Plan sovereign travel routes across Pangasinan and discover curated cultural & eco-tourism checkpoints along your corridor.',
-    '/trail',
-  ),
-  robots: { index: false, follow: false },
-};
+import { redirect } from 'next/navigation';
 
 export default function TrailPage() {
-  return <TrailClient />;
+  redirect('/trails?tab=create');
 }

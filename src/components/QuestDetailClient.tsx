@@ -4,12 +4,13 @@ import { categoryLabel } from '@/lib/category-label';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { api, normalizeQuest, QuestModel } from '@/lib/api';
+import { api, fetchQuestProgress, normalizeQuest, QuestModel, QuestProgressModel, startQuestAttempt, uuid } from '@/lib/api';
 import { fetchWithCache } from '@/lib/cache';
 import { useAuth } from '@/lib/auth';
 import { Navigation } from '@/components/Navigation';
 import { Skeleton } from '@/components/Skeleton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { AppBridgeCard } from '@/components/AppBridgeCard';
 import {
   MapPin,
   Award,
@@ -17,11 +18,16 @@ import {
   Navigation as NavIcon,
   Sparkles,
   Smartphone,
-  Download,
   ScanLine,
   Compass,
   CheckCircle2,
   ExternalLink,
+  Camera,
+  HelpCircle,
+  Loader2,
+  Upload,
+  Clock,
+  Play,
 } from 'lucide-react';
 import { MiniMapPreview } from '@/components/MiniMapPreview';
 import { COPY, formatPoints } from '@/lib/copy';
@@ -34,8 +40,29 @@ export default function QuestDetailClient() {
   const { user, isLoading } = useAuth();
 
   const [quest, setQuest] = useState<QuestModel | null>(null);
+  const [progress, setProgress] = useState<QuestProgressModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [startingAttempt, setStartingAttempt] = useState(false);
+  const [submittingStep, setSubmittingStep] = useState<number | null>(null);
+  const [completingQuest, setCompletingQuest] = useState(false);
+  const [stepFiles, setStepFiles] = useState<Record<number, File | null>>({});
+  const [stepNotice, setStepNotice] = useState<string | null>(null);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [completionState, setCompletionState] = useState<{
+    kind: 'pending_review' | 'approved';
+    pointsAwarded?: number;
+  } | null>(null);
+
+  const loadProgress = useCallback(async () => {
+    if (!questId || !user) return;
+    try {
+      const p = await fetchQuestProgress(questId);
+      setProgress(p);
+    } catch {
+      // Progress may not exist yet for unstarted quests
+    }
+  }, [questId, user]);
 
   const fetchQuestDetail = useCallback(async (forceRefresh = false) => {
     if (!questId) return;
@@ -62,6 +89,112 @@ export default function QuestDetailClient() {
   useEffect(() => {
     fetchQuestDetail();
   }, [fetchQuestDetail]);
+
+  useEffect(() => {
+    if (user && questId) {
+      void loadProgress();
+    }
+  }, [user, questId, loadProgress]);
+
+  const handleStartAttempt = async () => {
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/quests/${questId}`)}`);
+      return;
+    }
+    setStartingAttempt(true);
+    setStepError(null);
+    setStepNotice(null);
+    try {
+      await startQuestAttempt(questId);
+      await loadProgress();
+      setStepNotice('Quest started! Complete the steps below.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Could not start this quest right now.';
+      setStepError(msg);
+    } finally {
+      setStartingAttempt(false);
+    }
+  };
+
+  const handleSubmitActionStep = async (stepOrder: number) => {
+    setSubmittingStep(stepOrder);
+    setStepError(null);
+    setStepNotice(null);
+    try {
+      const idempotencyKey = `web-action-${questId}-${stepOrder}-${uuid()}`;
+      const res = await api.post(`/quests/${encodeURIComponent(questId)}/steps/${stepOrder}/evidence`, {
+        idempotency_key: idempotencyKey,
+        action_name: 'completed',
+      });
+      if (!res.data?.success) throw new Error(res.data?.error?.message || 'Could not complete step');
+      setStepNotice(`Step ${stepOrder} completed!`);
+      await loadProgress();
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } }; message?: string };
+      setStepError(apiErr?.response?.data?.error?.message || apiErr?.message || 'Could not submit step.');
+    } finally {
+      setSubmittingStep(null);
+    }
+  };
+
+  const handleSubmitPhotoStep = async (stepOrder: number) => {
+    const file = stepFiles[stepOrder];
+    if (!file) {
+      setStepError('Please choose a photo before submitting.');
+      return;
+    }
+    setSubmittingStep(stepOrder);
+    setStepError(null);
+    setStepNotice(null);
+    try {
+      const formData = new FormData();
+      formData.append('photo', file);
+      formData.append('idempotency_key', `web-photo-${questId}-${stepOrder}-${uuid()}`);
+      const res = await api.post(`/quests/${encodeURIComponent(questId)}/steps/${stepOrder}/evidence`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (!res.data?.success) throw new Error(res.data?.error?.message || 'Could not upload photo proof');
+      setStepNotice(`Photo proof uploaded for Step ${stepOrder}.`);
+      setStepFiles((prev) => ({ ...prev, [stepOrder]: null }));
+      await loadProgress();
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } }; message?: string };
+      setStepError(apiErr?.response?.data?.error?.message || apiErr?.message || 'Could not upload photo proof.');
+    } finally {
+      setSubmittingStep(null);
+    }
+  };
+
+  const handleCompleteQuest = async () => {
+    setCompletingQuest(true);
+    setStepError(null);
+    setStepNotice(null);
+    try {
+      const res = await api.post(`/quests/${encodeURIComponent(questId)}/complete`, {
+        idempotency_key: `web-complete-${questId}-${uuid()}`,
+      });
+      const payload = res.data?.data ?? {};
+      const hasPhotoStep = Boolean(quest?.steps?.some((s) => s.checkpoint_type === 'photo'));
+      const awarded = Number(payload.points_awarded ?? payload.reward_points_awarded ?? 0);
+      const pendingReview =
+        payload.status === 'submitted' ||
+        payload.review_status === 'pending' ||
+        payload.pending_review === true ||
+        (hasPhotoStep && awarded <= 0);
+
+      if (pendingReview) {
+        setCompletionState({ kind: 'pending_review' });
+      } else {
+        setCompletionState({ kind: 'approved', pointsAwarded: awarded > 0 ? awarded : quest?.rewardPoints });
+      }
+      await loadProgress();
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } }; message?: string };
+      setStepError(apiErr?.response?.data?.error?.message || apiErr?.message || 'Complete all required steps before finishing.');
+    } finally {
+      setCompletingQuest(false);
+    }
+  };
 
   if (isLoading) return null;
 
@@ -199,6 +332,219 @@ export default function QuestDetailClient() {
                   </div>
                 </div>
 
+                {/* Interactive Quest Steps (Web Execution + Mobile App Bridge) */}
+                {quest.steps && quest.steps.length > 0 && (
+                  <section aria-label="Quest steps" className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E3DFD5] space-y-4 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-sm font-bold text-[#582F0E] uppercase tracking-wider">
+                          Quest Steps ({quest.steps.length})
+                        </h2>
+                        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                          Complete quiz/action and photo proof steps right here on the web; GPS, QR, and AR steps continue on the Android app.
+                        </p>
+                      </div>
+                      {!progress?.active_attempt && !progress?.has_completed && (
+                        <button
+                          type="button"
+                          disabled={startingAttempt}
+                          onClick={() => void handleStartAttempt()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] px-4 py-2 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                        >
+                          {startingAttempt ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                          <span>Start Quest</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {completionState?.kind === 'pending_review' && (
+                      <div
+                        role="status"
+                        data-testid="pending-review-celebration"
+                        className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 flex items-start gap-3"
+                      >
+                        <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <p className="font-black text-sm text-[#582F0E]">
+                            Quest done! Your points arrive after a reviewer checks your photo
+                          </p>
+                          <p className="text-amber-900">
+                            Track review status anytime in{' '}
+                            <Link href="/history" className="font-bold underline">
+                              Submission History
+                            </Link>.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {completionState?.kind === 'approved' && (
+                      <div
+                        role="status"
+                        data-testid="approved-celebration"
+                        className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950 flex items-start gap-3"
+                      >
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-black text-sm text-emerald-900">
+                            Quest completed!
+                            {completionState.pointsAwarded ? ` ${formatPoints(completionState.pointsAwarded, { signed: true })} credited.` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {stepError && (
+                      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
+                        {stepError}
+                      </div>
+                    )}
+                    {stepNotice && (
+                      <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                        {stepNotice}
+                      </div>
+                    )}
+
+                    <ol className="space-y-3">
+                      {quest.steps.map((step) => {
+                        const stepState = progress?.steps?.find((s) => s.step_order === step.step_order);
+                        const isDone =
+                          stepState?.status === 'completed' ||
+                          stepState?.status === 'verified' ||
+                          stepState?.status === 'submitted';
+                        const isWebStep = step.checkpoint_type === 'action' || step.checkpoint_type === 'photo';
+                        const capabilityMap: Record<string, { label: string; desc: string }> = {
+                          location: {
+                            label: 'Live GPS',
+                            desc: 'This checkpoint verifies your on-site GPS presence in the Android app.',
+                          },
+                          qr: {
+                            label: 'QR Scanner',
+                            desc: 'Scan the venue QR placard with the JuanDerQuest Android app to verify this step.',
+                          },
+                          ar: {
+                            label: 'AR Camera',
+                            desc: 'Open the 3D AR viewfinder in the JuanDerQuest Android app to complete this step.',
+                          },
+                        };
+
+                        return (
+                          <li
+                            key={step.step_order}
+                            className="rounded-2xl border border-[#E3DFD5] bg-[#FAF9F5]/70 p-4 space-y-3"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#2D6A4F] text-[10px] font-black text-white">
+                                    {step.step_order}
+                                  </span>
+                                  <h3 className="text-sm font-bold text-[#582F0E]">{step.title}</h3>
+                                  <span className="rounded-full bg-white border border-stone-200 px-2 py-0.5 text-[10px] font-bold uppercase text-stone-600">
+                                    {step.checkpoint_type}
+                                  </span>
+                                </div>
+                                {step.description && (
+                                  <p className="text-xs text-[#514532] leading-relaxed">{step.description}</p>
+                                )}
+                              </div>
+                              {isDone && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 shrink-0">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>Done</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {!isDone && isWebStep && (
+                              <div className="pt-1">
+                                {!progress?.active_attempt ? (
+                                  <p className="text-[11px] text-[var(--color-text-muted)]">
+                                    Click <strong>Start Quest</strong> above to complete this step on the web.
+                                  </p>
+                                ) : step.checkpoint_type === 'action' ? (
+                                  <button
+                                    type="button"
+                                    disabled={submittingStep === step.step_order}
+                                    onClick={() => void handleSubmitActionStep(step.step_order)}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
+                                  >
+                                    {submittingStep === step.step_order ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <HelpCircle className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>Complete Action Step</span>
+                                  </button>
+                                ) : (
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <label className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 cursor-pointer hover:bg-stone-50">
+                                      <Camera className="w-3.5 h-3.5 text-[#2D6A4F]" />
+                                      <span>{stepFiles[step.step_order]?.name || 'Choose photo proof'}</span>
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        aria-label={`Photo proof for step ${step.step_order}`}
+                                        className="sr-only"
+                                        onChange={(e) =>
+                                          setStepFiles((prev) => ({
+                                            ...prev,
+                                            [step.step_order]: e.target.files?.[0] ?? null,
+                                          }))
+                                        }
+                                      />
+                                    </label>
+                                    <button
+                                      type="button"
+                                      disabled={submittingStep === step.step_order || !stepFiles[step.step_order]}
+                                      onClick={() => void handleSubmitPhotoStep(step.step_order)}
+                                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
+                                    >
+                                      {submittingStep === step.step_order ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      ) : (
+                                        <Upload className="w-3.5 h-3.5" />
+                                      )}
+                                      <span>Submit Photo Proof</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {!isDone && !isWebStep && (
+                              <AppBridgeCard
+                                compact
+                                title={`Complete Step ${step.step_order} on Android`}
+                                description={
+                                  capabilityMap[step.checkpoint_type]?.desc ??
+                                  'This step uses mobile device sensors in the JuanDerQuest Android app.'
+                                }
+                                targetPath={`/quests/${quest.id}`}
+                                capabilityLabel={capabilityMap[step.checkpoint_type]?.label ?? 'Android App'}
+                              />
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+
+                    {progress?.active_attempt && !completionState && (
+                      <div className="pt-2 flex justify-end">
+                        <button
+                          type="button"
+                          disabled={completingQuest}
+                          onClick={() => void handleCompleteQuest()}
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#FFB703] hover:bg-[#F59E0B] px-5 py-2.5 text-xs font-black text-[#582F0E] shadow-xs cursor-pointer disabled:opacity-50"
+                        >
+                          {completingQuest ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                          <span>Finish &amp; Submit Quest</span>
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+
                 {/* Target Checkpoint Interactive Mini-Map */}
                 <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E3DFD5] space-y-3.5 shadow-xs">
                   <div className="flex items-center justify-between">
@@ -285,26 +631,13 @@ export default function QuestDetailClient() {
 
                   {/* Actions */}
                   <div className="space-y-3 pt-2">
-                    {/* Quest play (GPS, QR, camera, AR checks) runs in the Android app; the web has no play screen. */}
-                    <a
-                      href="https://github.com/zernanvash/juanderquest-mobile/releases/latest/download/juanderquest-latest.apk"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-tactile btn-sheen w-full inline-flex items-center justify-center gap-2 bg-[#FFB703] hover:bg-[#F59E0B] text-[#582F0E] font-black py-3.5 px-5 rounded-xl shadow-md text-xs sm:text-sm transition cursor-pointer"
-                    >
-                      <Compass className="w-4 h-4" />
-                      <span>Play in the Android app</span>
-                    </a>
-
-                    <a
-                      href="https://github.com/zernanvash/juanderquest-mobile/releases/latest/download/juanderquest-latest.apk"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-tactile w-full inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold py-3 px-5 rounded-xl text-xs transition"
-                    >
-                      <Download className="w-4 h-4 text-emerald-400" />
-                      <span>Download Android APK (v1.0.0-alpha)</span>
-                    </a>
+                    <AppBridgeCard
+                      compact
+                      title="Open in Android App"
+                      description="Scan this QR code or copy the link to continue GPS, QR, or AR steps on your phone."
+                      targetPath={`/quests/${quest.id}`}
+                      capabilityLabel="Mobile Quest Play"
+                    />
 
                     <Link
                       href={`/navigate?name=${encodeURIComponent(quest.locationName)}&lat=${quest.gpsLat}&lng=${quest.gpsLng}&address=${encodeURIComponent(quest.locationName)}`}
