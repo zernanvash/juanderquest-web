@@ -320,5 +320,30 @@ describe('SpotDetailClient saved-place action', () => {
     await screen.findByRole('heading', { level: 1, name: 'Test Beach' });
     expect(screen.queryByTestId('spot-local-partner-badge')).toBeNull();
   });
+
+  it('requests GET /suki/programs with the spot lat, lng, and limit: 3 when signed in', async () => {
+    authState.user = { id: 'traveler-1' };
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/suki/programs') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: [{ id: 'suki-1', title: 'Patar Coffee Suki', merchant_name: 'Kape Patar' }],
+          },
+        });
+      }
+      return Promise.resolve({ data: { data: url.endsWith('/alternatives') ? [] : spot } });
+    });
+
+    render(<SpotDetailClient slug="spot-1" />);
+
+    await waitFor(() => {
+      expect(apiMock.get).toHaveBeenCalledWith('/suki/programs', {
+        params: { lat: spot.gpsLat, lng: spot.gpsLng, limit: 3 },
+      });
+    });
+    expect(await screen.findByTestId('spot-nearby-suki')).toBeTruthy();
+    expect(screen.getByText('Patar Coffee Suki')).toBeTruthy();
+  });
 });
 

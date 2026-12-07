@@ -150,8 +150,16 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initia
       .catch(() => {
         if (active) setHasMerchant(false);
       });
+    if (spot?.gpsLat == null || spot?.gpsLng == null) {
+      setNearbySuki([]);
+      return () => {
+        active = false;
+      };
+    }
     api
-      .get('/suki/programs')
+      .get('/suki/programs', {
+        params: { lat: spot.gpsLat, lng: spot.gpsLng, limit: 3 },
+      })
       .then((res) => {
         if (!active) return;
         const rows = Array.isArray(res.data?.data) ? res.data.data : [];
@@ -170,7 +178,7 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initia
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, spot?.gpsLat, spot?.gpsLng]);
 
   const handleMultiPhotoUpload = async (files: FileList | null) => {
     if (!spot || !files || files.length === 0) return;

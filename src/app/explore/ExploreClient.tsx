@@ -57,13 +57,12 @@ interface UpcomingFestival {
 }
 
 const EXPLORE_CATEGORY_PILLS = [
+  'eat_drink',
   'nature_outdoors',
-  'heritage_culture',
-  'food_dining',
-  'beaches_islands',
-  'parks_recreation',
-  'local_craft',
-  'viewpoints',
+  'culture_heritage',
+  'activities_wellness',
+  'shopping_local',
+  'stay',
 ] as const;
 
 export interface ExploreClientProps {
@@ -239,7 +238,6 @@ export function ExploreClient({
   const categories = Array.from(
     new Set([
       ...EXPLORE_CATEGORY_PILLS,
-      ...allOrdinarySpots.map((s) => s.category).filter((c): c is string => Boolean(c)),
       ...(selectedCategory !== 'ALL' ? [selectedCategory] : []),
     ]),
   );
@@ -466,13 +464,17 @@ export function ExploreClient({
                 </button>
               </div>
 
-              {/* Separate Category Pills (flex-wrap) & Municipality Combobox (Plan 129 WP-3) */}
+              {/* Separate Category Pills (scrollable row on mobile <768px, wrap on md+) & Municipality Combobox */}
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
+                <div
+                  className="flex flex-nowrap overflow-x-auto scrollbar-none pb-0.5 md:flex-wrap md:overflow-visible items-center gap-1.5"
+                  role="group"
+                  aria-label="Filter by category"
+                >
                   <button
                     type="button"
                     onClick={() => handleCategoryChange('ALL')}
-                    className={`px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
+                    className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
                       selectedCategory === 'ALL'
                         ? 'bg-[var(--color-brand-primary)] text-white'
                         : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)] hover:bg-white'
@@ -485,7 +487,7 @@ export function ExploreClient({
                       key={`cat-${cat}`}
                       type="button"
                       onClick={() => handleCategoryChange(selectedCategory === cat ? 'ALL' : cat)}
-                      className={`px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
+                      className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
                         selectedCategory === cat
                           ? 'bg-[var(--color-brand-primary)] text-white'
                           : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)] hover:bg-white'

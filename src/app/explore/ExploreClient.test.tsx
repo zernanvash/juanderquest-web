@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ExploreClient } from './ExploreClient';
 import { normalizeSpot, type SpotModel } from '@/lib/api';
+import { categoryLabel } from '@/lib/category-label';
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -83,7 +84,7 @@ const SAMPLE_SPOTS: SpotModel[] = [
     slug: 'minor-basilica-of-manaoag',
     name: 'Manaoag Basilica',
     description: 'Pilgrimage church',
-    category: 'heritage_culture',
+    category: 'culture_heritage',
     municipality: 'Manaoag',
     gps_lat: 16.04,
     gps_lng: 120.48,
@@ -145,17 +146,30 @@ describe('ExploreClient (Plan 129 WP-3)', () => {
     expect(SAMPLE_SPOTS[0].photos).toEqual([]);
   });
 
-  it('syncs separate category pills and municipality combobox to URL and backend /spots query', async () => {
+  it('renders exactly the 6 backend category enum pills via categoryLabel with no duplicates and syncs filters to URL and /spots', async () => {
     render(<ExploreClient initialSpots={SAMPLE_SPOTS} initialHasMore={false} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Nature/i }));
-    expect(mocks.replace).toHaveBeenCalledWith('/explore?category=nature_outdoors', { scroll: false });
+    const group = screen.getByRole('group', { name: 'Filter by category' });
+    const pillButtons = Array.from(group.querySelectorAll('button')).map((b) => b.textContent);
+    const expectedEnumKeys = [
+      'eat_drink',
+      'nature_outdoors',
+      'culture_heritage',
+      'activities_wellness',
+      'shopping_local',
+      'stay',
+    ];
+    expect(pillButtons).toEqual(['All categories', ...expectedEnumKeys.map(categoryLabel)]);
+    expect(new Set(pillButtons).size).toBe(pillButtons.length);
+
+    fireEvent.click(screen.getByRole('button', { name: categoryLabel('culture_heritage') }));
+    expect(mocks.replace).toHaveBeenCalledWith('/explore?category=culture_heritage', { scroll: false });
 
     await waitFor(() => {
       expect(mocks.apiGet).toHaveBeenCalledWith(
         '/spots',
         expect.objectContaining({
-          params: expect.objectContaining({ categories: 'nature_outdoors' }),
+          params: expect.objectContaining({ categories: 'culture_heritage' }),
         }),
       );
     });
@@ -163,7 +177,7 @@ describe('ExploreClient (Plan 129 WP-3)', () => {
     const select = screen.getByLabelText('Filter by municipality');
     fireEvent.change(select, { target: { value: 'Alaminos' } });
     expect(mocks.replace).toHaveBeenCalledWith(
-      '/explore?category=nature_outdoors&municipality=Alaminos',
+      '/explore?category=culture_heritage&municipality=Alaminos',
       { scroll: false },
     );
 
@@ -172,7 +186,7 @@ describe('ExploreClient (Plan 129 WP-3)', () => {
         '/spots',
         expect.objectContaining({
           params: expect.objectContaining({
-            categories: 'nature_outdoors',
+            categories: 'culture_heritage',
             municipality: 'Alaminos',
           }),
         }),

@@ -64,12 +64,8 @@ export async function fetchServerSavedSpotIds(signal?: AbortSignal): Promise<str
 }
 
 export function useSavedLibrary() {
-  let userId: string | null = null;
-  try {
-    userId = useAuth()?.user?.id ?? null;
-  } catch {
-    userId = null;
-  }
+  const auth = useAuth();
+  const userId = auth?.user?.id ?? null;
   const [library, setLibrary] = useState<SavedLibrarySnapshot>(EMPTY_LIBRARY);
   const [syncedWithServer, setSyncedWithServer] = useState(false);
   const syncedUserRef = useRef<string | null>(null);
