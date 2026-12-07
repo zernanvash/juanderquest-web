@@ -3,26 +3,18 @@
 import { categoryLabel } from '@/lib/category-label';import { travelerProfileHref } from '@/lib/preview';
 import { appRoutes } from '@/lib/routes';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  CalendarDays,
   Compass,
   MapPin,
   ShieldCheck,
   Sparkles,
   Trophy,
-  MessageSquare,
   Bookmark,
-  Award,
-  AlertTriangle,
-  Send,
-  CheckCircle2,
-  Tag,
-  Zap,
-  ChevronDown,
-  Info,
-  Clock,
-  Flag
+  Flag,
 } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
 import { useAuth } from '@/lib/auth';
@@ -36,11 +28,11 @@ import { fetchPublicTravelers, type PublicTravelerSummary } from '@/lib/social';
 import { DestinationMedia } from '@/components/DestinationMedia';
 import { SpotReportModal } from '@/components/SpotReportModal';
 import { PixelHeart } from '@/components/PixelIcons';
-import { getLocalLikedSpots, toggleSpotLike, type SpotModel } from '@/lib/api';
+import { api, getLocalLikedSpots, toggleSpotLike, type SpotModel } from '@/lib/api';
 import { UserNametag, UserBadgesRow } from '@/components/Badges';
-import {
-  getActiveNametagBadges,
-} from '@/lib/badges';
+import { getActiveNametagBadges } from '@/lib/badges';
+import { DailyStampsCard } from '@/components/stamps/DailyStampsCard';
+import { QotdCard } from '@/components/stamps/QotdCard';
 
 import { SignInSheet } from '@/components/SignInSheet';
 import { getCategoryIllustrationUrl } from '@/components/DestinationMedia';
@@ -56,12 +48,32 @@ function getAuthorBadges(authorName: string, currentUser?: { displayName?: strin
   return [];
 }
 
+interface UpcomingFestival {
+  id: string;
+  name: string;
+  municipality: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+const EXPLORE_CATEGORY_PILLS = [
+  'nature_outdoors',
+  'heritage_culture',
+  'food_dining',
+  'beaches_islands',
+  'parks_recreation',
+  'local_craft',
+  'viewpoints',
+] as const;
+
 export interface ExploreClientProps {
   initialSpots?: SpotModel[];
   initialCursor?: string | null;
   initialHasMore?: boolean;
   initialRefreshSeed?: string | null;
   initialSpotlight?: JuanChoiceSpotlight | null;
+  initialCategory?: string;
+  initialMunicipality?: string;
 }
 
 export function ExploreClient({
@@ -70,17 +82,21 @@ export function ExploreClient({
   initialHasMore = true,
   initialRefreshSeed = null,
   initialSpotlight = null,
+  initialCategory = 'ALL',
+  initialMunicipality = 'ALL',
 }: ExploreClientProps) {
+  const router = useRouter();
   const { user } = useAuth();
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'ALL');
+  const [selectedMunicipality, setSelectedMunicipality] = useState<string>(initialMunicipality || 'ALL');
   const { spots, loading, loadingMore, error, hasMore, expired, sentinelRef, feedRef, observeCard, loadSpots, handleLoadMore } = useRankedFeed(
     user?.id || 'guest',
     { initialSpots, initialCursor, initialHasMore, initialRefreshSeed },
+    { category: selectedCategory, municipality: selectedMunicipality },
   );
   const [likes, setLikes] = useState<Record<string, { isLiked: boolean }>>({});
   const [reportingSpot, setReportingSpot] = useState<{ id: string; name: string } | null>(null);
   const [signInReason, setSignInReason] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [selectedMunicipality, setSelectedMunicipality] = useState<string>('ALL');
   // Plan 71: the Read-a-story Daily Mission points at the first destination's story link.
   const storyMission = useMissionHighlight('read_story', { scrollElementId: 'mission-story-target', ready: !loading && spots.length > 0 });
   const { library: savedLibrary, toggle: toggleSaved, isSaved } = useSavedLibrary();
@@ -88,6 +104,35 @@ export function ExploreClient({
   const [loadingScouts, setLoadingScouts] = useState(true);
   const [scoutError, setScoutError] = useState('');
   const [juanChoiceSpotlight, setJuanChoiceSpotlight] = useState<JuanChoiceSpotlight | null>(initialSpotlight);
+  const [upcomingFestival, setUpcomingFestival] = useState<UpcomingFestival | null>(null);
+  const [loadingFestival, setLoadingFestival] = useState(true);
+
+  const syncFilterUrl = useCallback(
+    (nextCategory: string, nextMunicipality: string) => {
+      const params = new URLSearchParams();
+      if (nextCategory && nextCategory !== 'ALL') params.set('category', nextCategory);
+      if (nextMunicipality && nextMunicipality !== 'ALL') params.set('municipality', nextMunicipality);
+      const qs = params.toString();
+      router.replace(qs ? `/explore?${qs}` : '/explore', { scroll: false });
+    },
+    [router],
+  );
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setSelectedCategory(nextCategory);
+    syncFilterUrl(nextCategory, selectedMunicipality);
+  };
+
+  const handleMunicipalityChange = (nextMunicipality: string) => {
+    setSelectedMunicipality(nextMunicipality);
+    syncFilterUrl(selectedCategory, nextMunicipality);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedCategory('ALL');
+    setSelectedMunicipality('ALL');
+    syncFilterUrl('ALL', 'ALL');
+  };
 
   // Restore liked spots from localStorage on mount
   useEffect(() => {
@@ -137,6 +182,23 @@ export function ExploreClient({
       if (mounted) { setScoutError(error.message); setLoadingScouts(false); }
     });
 
+    const today = new Date();
+    const todayIso = today.toISOString().slice(0, 10);
+    api
+      .get('/calendar/festivals', { params: { year: today.getFullYear() } })
+      .then((res) => {
+        if (!mounted) return;
+        const rows = Array.isArray(res.data?.data) ? (res.data.data as UpcomingFestival[]) : [];
+        const next = rows.find((f) => f.ends_on >= todayIso) ?? rows[0] ?? null;
+        setUpcomingFestival(next);
+      })
+      .catch(() => {
+        if (mounted) setUpcomingFestival(null);
+      })
+      .finally(() => {
+        if (mounted) setLoadingFestival(false);
+      });
+
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
@@ -174,8 +236,19 @@ export function ExploreClient({
 
   const { spotlight: featuredChoice, ordinary: allOrdinarySpots, insertionIndex: choiceInsertionIndex } = planJuanChoicePlacement(spots, juanChoiceSpotlight);
 
-  const categories = Array.from(new Set(allOrdinarySpots.map((s) => s.category).filter((c): c is string => Boolean(c)))).slice(0, 5);
-  const municipalities = Array.from(new Set(allOrdinarySpots.map((s) => s.municipality).filter(Boolean))).slice(0, 5);
+  const categories = Array.from(
+    new Set([
+      ...EXPLORE_CATEGORY_PILLS,
+      ...allOrdinarySpots.map((s) => s.category).filter((c): c is string => Boolean(c)),
+      ...(selectedCategory !== 'ALL' ? [selectedCategory] : []),
+    ]),
+  );
+  const municipalities = Array.from(
+    new Set([
+      ...allOrdinarySpots.map((s) => s.municipality).filter(Boolean),
+      ...(selectedMunicipality !== 'ALL' ? [selectedMunicipality] : []),
+    ]),
+  ).sort((a, b) => a.localeCompare(b));
 
   const visibleSpots = allOrdinarySpots.filter((s) => {
     const matchesCat = selectedCategory === 'ALL' || s.category === selectedCategory;
@@ -185,10 +258,48 @@ export function ExploreClient({
 
   // Spotlight recommendations (only show photo hero when a photo exists)
   const topHeroSpot = allOrdinarySpots.find((s) => Boolean(s.imageUrl && s.imageUrl.trim())) || null;
-  const trendingQuestSpots = allOrdinarySpots.filter((s) => Boolean(s.questId)).slice(0, 3);
 
   const exploreSidePanel = (
     <div className="space-y-4">
+      {/* Daily Check-In & Question of the Day (Plan 129 WP-3 right rail) */}
+      <DailyStampsCard />
+      <QotdCard />
+
+      {/* Upcoming Festival Widget */}
+      <div className="rounded-2xl bg-white border border-[var(--color-border-default)] p-3.5 shadow-2xs space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <CalendarDays className="w-4 h-4 text-[var(--color-brand-primary)]" />
+            <h3 className="text-xs font-black text-[var(--color-brand-brown)] uppercase tracking-wider">
+              Upcoming Festival
+            </h3>
+          </div>
+          <Link href="/dashboard" className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline">
+            Calendar →
+          </Link>
+        </div>
+        {loadingFestival ? (
+          <p className="text-xs text-[var(--color-text-muted)]">Checking festival calendar…</p>
+        ) : upcomingFestival ? (
+          <div className="rounded-xl bg-[#FAF9F5] border border-[#E3DFD5] p-2.5 space-y-1">
+            <p className="text-xs font-extrabold text-[#2C221E]">{upcomingFestival.name}</p>
+            <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-[#2D6A4F] shrink-0" />
+              <span>{upcomingFestival.municipality}</span>
+            </p>
+            <p className="text-[11px] font-semibold text-[#582F0E]">
+              {upcomingFestival.starts_on === upcomingFestival.ends_on
+                ? upcomingFestival.starts_on
+                : `${upcomingFestival.starts_on} – ${upcomingFestival.ends_on}`}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs text-[var(--color-text-muted)]">
+            No upcoming festivals listed yet. Check back soon for town fiestas.
+          </p>
+        )}
+      </div>
+
       {/* Featured Destination Spotlight Card (only when photo exists) */}
       {topHeroSpot && (
         <div className="p-3 space-y-2.5 rounded-2xl bg-[#FAF9F5] border border-[#E3DFD5]">
@@ -204,7 +315,7 @@ export function ExploreClient({
       )}
 
       {/* JuanChoice Spotlight Rail */}
-      <JuanChoiceRail className="bg-transparent border-0 p-3 shadow-none space-y-3" />
+      <JuanChoiceRail className="bg-white border border-[var(--color-border-default)] rounded-2xl p-3.5 shadow-2xs space-y-3" />
 
       {/* Community Scouts Discovery */}
       <div className="p-3 space-y-3">
@@ -355,52 +466,69 @@ export function ExploreClient({
                 </button>
               </div>
 
-              {(categories.length > 0 || municipalities.length > 0) && (
-                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+              {/* Separate Category Pills (flex-wrap) & Municipality Combobox (Plan 129 WP-3) */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedCategory('ALL');
-                      setSelectedMunicipality('ALL');
-                    }}
-                    className={`px-3 py-2 min-h-[40px] rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer ${
-                      selectedCategory === 'ALL' && selectedMunicipality === 'ALL'
+                    onClick={() => handleCategoryChange('ALL')}
+                    className={`px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
+                      selectedCategory === 'ALL'
                         ? 'bg-[var(--color-brand-primary)] text-white'
-                        : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)]'
+                        : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)] hover:bg-white'
                     }`}
                   >
-                    All
+                    All categories
                   </button>
                   {categories.map((cat) => (
                     <button
                       key={`cat-${cat}`}
                       type="button"
-                      onClick={() => setSelectedCategory((prev) => (prev === cat ? 'ALL' : cat))}
-                      className={`px-3 py-2 min-h-[40px] rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer ${
+                      onClick={() => handleCategoryChange(selectedCategory === cat ? 'ALL' : cat)}
+                      className={`px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold transition cursor-pointer ${
                         selectedCategory === cat
                           ? 'bg-[var(--color-brand-primary)] text-white'
-                          : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)]'
+                          : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] border border-[var(--color-border-default)] hover:bg-white'
                       }`}
                     >
                       {categoryLabel(cat)}
                     </button>
                   ))}
-                  {municipalities.map((muni) => (
-                    <button
-                      key={`muni-${muni}`}
-                      type="button"
-                      onClick={() => setSelectedMunicipality((prev) => (prev === muni ? 'ALL' : muni))}
-                      className={`px-3 py-2 min-h-[40px] rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer ${
-                        selectedMunicipality === muni
-                          ? 'bg-[var(--color-brand-brown)] text-white'
-                          : 'bg-[#FAF9F5] text-[#582F0E] border border-[#E3DFD5]'
-                      }`}
-                    >
-                      📍 {muni}
-                    </button>
-                  ))}
                 </div>
-              )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--color-border-default)]/60">
+                  <label
+                    htmlFor="explore-municipality-select"
+                    className="text-xs font-bold text-[var(--color-brand-brown)] flex items-center gap-1 shrink-0"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[var(--color-brand-primary)]" />
+                    <span>Municipality</span>
+                  </label>
+                  <select
+                    id="explore-municipality-select"
+                    aria-label="Filter by municipality"
+                    value={selectedMunicipality}
+                    onChange={(e) => handleMunicipalityChange(e.target.value)}
+                    className="h-9 min-w-[180px] rounded-xl border border-[var(--color-border-default)] bg-[#FAF9F5] px-3 text-xs font-semibold text-[#2C221E] focus:outline-none focus:border-[var(--color-brand-primary)]"
+                  >
+                    <option value="ALL">All municipalities</option>
+                    {municipalities.map((muni) => (
+                      <option key={muni} value={muni}>
+                        {muni}
+                      </option>
+                    ))}
+                  </select>
+                  {(selectedCategory !== 'ALL' || selectedMunicipality !== 'ALL') && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="text-xs font-bold text-[var(--color-brand-primary)] hover:underline cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Post Feed List */}
@@ -429,8 +557,7 @@ export function ExploreClient({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedCategory('ALL');
-                    setSelectedMunicipality('ALL');
+                    handleResetFilters();
                     loadSpots();
                   }}
                   className="px-4 py-2 rounded-xl bg-[var(--color-bg-subtle)] border border-[var(--color-border-default)] text-xs font-bold text-[var(--color-brand-brown)] hover:bg-white transition cursor-pointer"
@@ -684,12 +811,14 @@ export function ExploreClient({
             )}
           </div>
 
-          {/* Right column: reserved, intentionally empty (future sponsored slot). */}
+          {/* Desktop Right Rail (Plan 129 WP-3: Daily Check-In/QOTD, Upcoming Festival, JuanChoice, Suggested Scouts) */}
           <aside
-            aria-hidden="true"
+            aria-label="Explorer highlights"
             data-testid="explore-side-slot"
-            className="hidden lg:block lg:order-2"
-          />
+            className="hidden lg:block lg:order-2 explore-scroll pr-1 pb-6"
+          >
+            {exploreSidePanel}
+          </aside>
         </div>
       </div>
 

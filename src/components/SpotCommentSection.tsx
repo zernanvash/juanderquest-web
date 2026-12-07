@@ -11,7 +11,10 @@ import {
   Check, 
   MessageSquare,
   Sparkles,
-  ExternalLink
+  ExternalLink,
+  Pencil,
+  Trash2,
+  Flag,
 } from 'lucide-react';
 import { PixelHeart } from '@/components/PixelIcons';
 import Link from 'next/link';
@@ -29,6 +32,25 @@ export interface LocationPin {
   lng?: number;
 }
 
+export type FieldLogTag =
+  | 'local_tip'
+  | 'gear_alert'
+  | 'tide_condition'
+  | 'food_find'
+  | 'heritage'
+  | 'eco_watch'
+  | 'general';
+
+export const FIELD_LOG_TAGS: ReadonlyArray<{ id: FieldLogTag; label: string }> = [
+  { id: 'local_tip', label: 'Local Tip' },
+  { id: 'gear_alert', label: 'Gear Alert' },
+  { id: 'tide_condition', label: 'Tide & Weather' },
+  { id: 'food_find', label: 'Food Find' },
+  { id: 'heritage', label: 'Heritage' },
+  { id: 'eco_watch', label: 'Eco Watch' },
+  { id: 'general', label: 'General' },
+];
+
 export interface SpotComment {
   id: string;
   spot_id: string;
@@ -37,6 +59,7 @@ export interface SpotComment {
   author_badge?: string;
   author_avatar?: string;
   author_cosmetics?: import('@/lib/api').CosmeticRenderData;
+  tag?: FieldLogTag;
   content: string;
   image_url?: string;
   location_pin?: LocationPin;
@@ -116,9 +139,18 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
 
   // Draft state
   const [content, setContent] = useState('');
+  const [selectedTag, setSelectedTag] = useState<FieldLogTag>('local_tip');
+  const [filterTag, setFilterTag] = useState<FieldLogTag | 'all'>('all');
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [attachedPin, setAttachedPin] = useState<LocationPin | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit / Delete / Report state (Plan 129 WP-3)
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   // Popover toggles
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -230,6 +262,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
     try {
       const payload = {
         content: text || (attachedImage ? 'Shared a photo' : 'Pinned a location'),
+        tag: selectedTag,
         image_url: attachedImage || undefined,
         location_pin: attachedPin || undefined,
         author_name: user?.displayName || 'Traveler',
@@ -237,7 +270,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
       };
 
       const res = await api.post<{ success: boolean; data: SpotComment }>(
-        `/spots/${spotId}/comments`,
+        `/spots/${spotId}/field-logs`,
         payload
       );
 
@@ -264,6 +297,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
         author_name: user?.displayName || 'Traveler',
         author_badge: 'Explorer',
         author_avatar: user?.avatarUrl,
+        tag: selectedTag,
         content: text || 'Shared a photo',
         image_url: attachedImage || undefined,
         location_pin: attachedPin || undefined,
@@ -308,11 +342,68 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
     });
 
     try {
-      await api.post(`/spots/${spotId}/comments/${commentId}/helpful`, {});
+      await api.post(`/spots/${spotId}/field-logs/${commentId}/helpful`, {});
     } catch {
       // Silently keep optimistic update
     }
   };
+
+  const handleSaveEdit = async (commentId: string) => {
+    const trimmed = editingText.trim();
+    if (!trimmed || savingEdit) return;
+    setSavingEdit(true);
+    setActionNotice(null);
+    try {
+      const res = await api.patch<{ success: boolean; data: SpotComment }>(
+        `/spots/${spotId}/field-logs/${commentId}`,
+        { content: trimmed },
+      );
+      const updated = res.data?.data;
+      setComments((prev) => {
+        const next = prev.map((c) => (c.id === commentId ? { ...c, content: updated?.content ?? trimmed } : c));
+        saveLocalComments(spotId, next);
+        return next;
+      });
+      setEditingId(null);
+      setEditingText('');
+    } catch {
+      setActionNotice('Could not update your field log.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeleteLog = async (commentId: string) => {
+    setActionNotice(null);
+    try {
+      await api.delete(`/spots/${spotId}/field-logs/${commentId}`);
+      setComments((prev) => {
+        const next = prev.filter((c) => c.id !== commentId);
+        saveLocalComments(spotId, next);
+        return next;
+      });
+    } catch {
+      setActionNotice('Could not delete this field log.');
+    }
+  };
+
+  const handleReportLog = async (commentId: string) => {
+    if (!user) {
+      onRequireSignIn?.();
+      return;
+    }
+    setActionNotice(null);
+    try {
+      await api.post(`/spots/${spotId}/field-logs/${commentId}/report`, { reason: 'inaccurate' });
+      setReportedIds((prev) => ({ ...prev, [commentId]: true }));
+      setActionNotice('Field log reported for moderator review.');
+    } catch {
+      setActionNotice('Could not submit report right now.');
+    }
+  };
+
+  const visibleComments =
+    filterTag === 'all' ? comments : comments.filter((c) => (c.tag ?? 'general') === filterTag);
 
   const currentUserInitials = (user?.displayName || 'TR')
     .split(' ')
@@ -339,6 +430,26 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
 
       {/* Modern Comment Composer */}
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#E8E5DF] p-3.5 space-y-2.5 shadow-2xs focus-within:border-[#2D6A4F] transition-all">
+        {/* 7-Tag Structured Field Log Selector (Plan 129 WP-3) */}
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Field log tag">
+          {FIELD_LOG_TAGS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={selectedTag === t.id}
+              onClick={() => setSelectedTag(t.id)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                selectedTag === t.id
+                  ? 'bg-[#2D6A4F] text-white border-[#2D6A4F]'
+                  : 'bg-[#FAF9F5] text-[#582F0E] border-[#E3DFD5] hover:border-[#2D6A4F]/50'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         {/* User Identity Preview & Input Area */}
         <div className="flex items-start gap-2.5">
           <CosmeticAvatar src={user?.avatarUrl} name={user?.displayName || currentUserInitials || 'ME'} frame={user?.cosmetics?.frame} size="xs" />
@@ -566,24 +677,62 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
         )}
       </form>
 
+      {/* Tag Filter Bar */}
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter field logs by tag">
+        <button
+          type="button"
+          onClick={() => setFilterTag('all')}
+          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+            filterTag === 'all'
+              ? 'bg-[#582F0E] text-white border-[#582F0E]'
+              : 'bg-white text-[#582F0E] border-[#E3DFD5]'
+          }`}
+        >
+          All ({comments.length})
+        </button>
+        {FIELD_LOG_TAGS.map((t) => (
+          <button
+            key={`filter-${t.id}`}
+            type="button"
+            onClick={() => setFilterTag(filterTag === t.id ? 'all' : t.id)}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+              filterTag === t.id
+                ? 'bg-[#2D6A4F] text-white border-[#2D6A4F]'
+                : 'bg-white text-[var(--color-text-muted)] border-[#E3DFD5]'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {actionNotice && (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-[#1B4332]">
+          {actionNotice}
+        </p>
+      )}
+
       {/* Comments List */}
       {loading ? (
         <div className="py-6 text-center space-y-2">
           <Loader2 className="w-5 h-5 text-[#2D6A4F] animate-spin mx-auto" />
-          <p className="text-xs text-[var(--color-text-muted)]">Loading comments...</p>
+          <p className="text-xs text-[var(--color-text-muted)]">Loading field logs...</p>
         </div>
-      ) : comments.length === 0 ? (
+      ) : visibleComments.length === 0 ? (
         <div className="p-6 text-center rounded-2xl bg-white border border-[#E3DFD5] space-y-1">
           <MessageSquare className="w-7 h-7 text-[#E3DFD5] mx-auto" />
-          <p className="text-xs font-bold text-[#582F0E]">No comments yet</p>
+          <p className="text-xs font-bold text-[#582F0E]">No field logs yet</p>
           <p className="text-[11px] text-[var(--color-text-muted)]">
-            Be the first to share tips, recommend a spot, or attach a photo!
+            Be the first to share tips, tide conditions, food finds, or attach a photo!
           </p>
         </div>
       ) : (
         <div className="divide-y divide-[#EFECE6] border-t border-[#EFECE6] pt-1">
-          {comments.map((comment) => {
+          {visibleComments.map((comment) => {
             const isLiked = user?.id ? comment.helpful_user_ids.includes(user.id) : false;
+            const canEdit = Boolean(user?.id && comment.user_id === user.id);
+            const canDelete = Boolean(canEdit || user?.role === 'admin');
+            const tagLabel = FIELD_LOG_TAGS.find((t) => t.id === (comment.tag ?? 'general'))?.label ?? 'General';
             const initials = comment.author_name
               .split(' ')
               .filter(Boolean)
@@ -626,10 +775,38 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
                   </span>
                 </div>
 
-                {/* Comment Text Content */}
-                <p className="text-xs text-[#3D332A] leading-relaxed pl-9 whitespace-pre-wrap">
-                  {comment.content}
-                </p>
+                {/* Comment Text Content or Inline Editor */}
+                {editingId === comment.id ? (
+                  <div className="pl-9 space-y-2">
+                    <textarea
+                      value={editingText}
+                      onChange={(e) => setEditingText(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-xl border border-[#2D6A4F] bg-[#FAF9F5] p-2 text-xs text-[#2C221E] outline-none"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={savingEdit || !editingText.trim()}
+                        onClick={() => void handleSaveEdit(comment.id)}
+                        className="rounded-lg bg-[#2D6A4F] px-3 py-1 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingEdit ? 'Saving…' : 'Save'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setEditingId(null); setEditingText(''); }}
+                        className="rounded-lg border border-[#E3DFD5] px-3 py-1 text-xs font-bold text-[#582F0E] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#3D332A] leading-relaxed pl-9 whitespace-pre-wrap">
+                    {comment.content}
+                  </p>
+                )}
 
                 {/* Attached Location Pin Chip */}
                 {comment.location_pin && (
@@ -663,9 +840,44 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
                   </div>
                 )}
 
-                {/* Comment Footer: Like Action */}
-                <div className="flex items-center justify-between pt-1 pl-9">
-                  <span className="text-[10px] text-stone-400">Community</span>
+                {/* Comment Footer: Tag, Edit/Delete/Report, and Helpful Vote */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-9">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FAF9F5] border border-[#E3DFD5] text-[11px] font-bold text-[#582F0E]">
+                      {tagLabel}
+                    </span>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => { setEditingId(comment.id); setEditingText(comment.content); }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-text-muted)] hover:text-[#2D6A4F] cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteLog(comment.id)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-text-muted)] hover:text-red-700 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                    {!canEdit && (
+                      <button
+                        type="button"
+                        disabled={Boolean(reportedIds[comment.id])}
+                        onClick={() => void handleReportLog(comment.id)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-text-muted)] hover:text-amber-700 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Flag className="w-3 h-3" />
+                        <span>{reportedIds[comment.id] ? 'Reported' : 'Report'}</span>
+                      </button>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -677,7 +889,7 @@ export function SpotCommentSection({ spotId, spotName, onRequireSignIn }: SpotCo
                     }`}
                   >
                     <PixelHeart isLiked={isLiked} size="xs" />
-                    <span>{comment.helpful_count > 0 ? comment.helpful_count : 'Like'}</span>
+                    <span>{comment.helpful_count > 0 ? `${comment.helpful_count} Helpful` : 'Helpful'}</span>
                   </button>
                 </div>
               </article>

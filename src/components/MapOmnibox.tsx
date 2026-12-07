@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { MapPin, Compass, Trophy, X, Sparkles, Navigation as NavIcon } from 'lucide-react';
 import { PixelSearchIcon } from '@/components/PixelIcons';
 import { AreaDefinition, findMatchingAreas, findAreaByIdOrName, KNOWN_AREAS } from '@/lib/areas';
-import { QuestModel, SpotModel } from '@/lib/api';
+import { QuestModel, SpotModel, searchSpotsTypeahead } from '@/lib/api';
 
 export interface MapOmniboxProps {
   onSelectArea: (area: AreaDefinition) => void;
@@ -30,6 +30,7 @@ export function MapOmnibox({
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [remoteSpots, setRemoteSpots] = useState<SpotModel[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -49,24 +50,53 @@ export function MapOmnibox({
 
   const cleanQuery = query.trim().toLowerCase();
 
+  // Plan 129 WP-3: typeahead destination search backed by GET /spots/search
+  useEffect(() => {
+    if (cleanQuery.length < 2) {
+      setRemoteSpots([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      searchSpotsTypeahead(cleanQuery, 8, controller.signal)
+        .then((rows) => {
+          if (!controller.signal.aborted) setRemoteSpots(rows);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setRemoteSpots([]);
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cleanQuery]);
+
   // 1. Matching Geographic Areas (e.g. Pangasinan, Bolinao, Alaminos)
   const matchedAreas = useMemo(() => {
     if (!cleanQuery) return [];
     return findMatchingAreas(cleanQuery);
   }, [cleanQuery]);
 
-  // 2. Matching Destination Spots
+  // 2. Matching Destination Spots (merge server /spots/search results with local viewport spots)
   const matchedSpots = useMemo(() => {
     if (!cleanQuery) return [];
-    return spots
-      .filter((s) => {
-        const nameMatch = s.name.toLowerCase().includes(cleanQuery);
-        const muniMatch = s.municipality.toLowerCase().includes(cleanQuery);
-        const tagMatch = s.tags?.some((t) => t.toLowerCase().includes(cleanQuery));
-        return nameMatch || muniMatch || tagMatch;
-      })
-      .slice(0, 4);
-  }, [spots, cleanQuery]);
+    const localMatches = spots.filter((s) => {
+      const nameMatch = s.name.toLowerCase().includes(cleanQuery);
+      const muniMatch = s.municipality.toLowerCase().includes(cleanQuery);
+      const tagMatch = s.tags?.some((t) => t.toLowerCase().includes(cleanQuery));
+      return nameMatch || muniMatch || tagMatch;
+    });
+    const seen = new Set<string>();
+    const merged: SpotModel[] = [];
+    for (const s of [...remoteSpots, ...localMatches]) {
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      merged.push(s);
+      if (merged.length >= 6) break;
+    }
+    return merged;
+  }, [spots, remoteSpots, cleanQuery]);
 
   // 3. Matching Quests
   const matchedQuests = useMemo(() => {

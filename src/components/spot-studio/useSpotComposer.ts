@@ -55,6 +55,9 @@ export function useSpotComposer({ pin, initialRecognition, initialDraft, onMedia
   const [mediaIsVideo, setMediaIsVideo] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [extraMedia, setExtraMedia] = useState<
+    Array<{ localId: string; previewUrl: string; assetId: string | null; uploading: boolean; error: string | null }>
+  >([]);
 
   // Recognize the pin whenever it settles somewhere new.
   useEffect(() => {
@@ -118,6 +121,42 @@ export function useSpotComposer({ pin, initialRecognition, initialDraft, onMedia
     void uploadMediaFile(file); // starts right away so publishing never waits on the upload
   }, [mediaPreviewUrl, onMediaSelected, uploadMediaFile]);
 
+  const addExtraMedia = useCallback((file: File) => {
+    const fileError = validatePostingMediaFile(file);
+    if (fileError) { setMediaError(fileError); return; }
+    const localId = `extra-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const previewUrl = URL.createObjectURL(file);
+    setExtraMedia(prev => [...prev.slice(0, 7), { localId, previewUrl, assetId: null, uploading: true, error: null }]);
+    void uploadSpotMedia(file)
+      .then(asset => {
+        setExtraMedia(prev => prev.map(item => (item.localId === localId ? { ...item, assetId: asset.asset_id, uploading: false } : item)));
+      })
+      .catch(err => {
+        setExtraMedia(prev => prev.map(item => (item.localId === localId ? { ...item, uploading: false, error: apiMessage(err, 'Upload failed') } : item)));
+      });
+  }, []);
+
+  const selectMediaFiles = useCallback((files: FileList | File[]) => {
+    const list = Array.from(files).filter(Boolean);
+    if (!list.length) return;
+    let startIndex = 0;
+    if (!mediaFile) {
+      selectMedia(list[0]);
+      startIndex = 1;
+    }
+    for (let i = startIndex; i < list.length; i++) {
+      addExtraMedia(list[i]);
+    }
+  }, [mediaFile, selectMedia, addExtraMedia]);
+
+  const removeExtraMedia = useCallback((localId: string) => {
+    setExtraMedia(prev => {
+      const target = prev.find(item => item.localId === localId);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter(item => item.localId !== localId);
+    });
+  }, []);
+
   const removeMedia = useCallback(() => {
     if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl);
     setMediaFile(null);
@@ -133,14 +172,17 @@ export function useSpotComposer({ pin, initialRecognition, initialDraft, onMedia
     setUsedStarters(list => [...list, starter]);
   }, []);
 
+  const anyExtraUploading = extraMedia.some(item => item.uploading);
+
   const publish = useCallback(async (): Promise<SpotModel | null> => {
-    if (publishing || publishedSpot || mediaUploading) return null;
+    if (publishing || publishedSpot || mediaUploading || anyExtraUploading) return null;
     const errors = validatePostingStep('review', draft);
     if (Object.keys(errors).length > 0) { setFieldErrors(errors); return null; }
     setPublishing(true);
     setSubmitError(null);
     try {
-      const res = await api.post('/spots', buildSpotPayload(draft, { assetId: mediaAssetId, imageUrl: mediaUrl }));
+      const extraAssetIds = extraMedia.map(item => item.assetId).filter((id): id is string => Boolean(id));
+      const res = await api.post('/spots', buildSpotPayload(draft, { assetId: mediaAssetId, extraAssetIds, imageUrl: mediaUrl }));
       const data = res.data?.data;
       if (res.data?.success && data?.id) {
         invalidateCache('spots');
@@ -155,13 +197,13 @@ export function useSpotComposer({ pin, initialRecognition, initialDraft, onMedia
       setPublishing(false);
     }
     return null;
-  }, [draft, mediaAssetId, mediaUploading, mediaUrl, publishedSpot, publishing]);
+  }, [anyExtraUploading, draft, extraMedia, mediaAssetId, mediaUploading, mediaUrl, publishedSpot, publishing]);
 
   return {
     draft, setField, recognition, recognizing, nameTouched, usedStarters, useStarter, fieldErrors,
     readiness: postingReadiness(draft),
-    media: { file: mediaFile, previewUrl: mediaPreviewUrl, assetId: mediaAssetId, url: mediaUrl, isVideo: mediaIsVideo, uploading: mediaUploading, error: mediaError },
-    selectMedia, removeMedia, retryUpload: () => { if (mediaFile) void uploadMediaFile(mediaFile); },
+    media: { file: mediaFile, previewUrl: mediaPreviewUrl, assetId: mediaAssetId, url: mediaUrl, isVideo: mediaIsVideo, uploading: mediaUploading || anyExtraUploading, error: mediaError, extra: extraMedia },
+    selectMedia, selectMediaFiles, removeExtraMedia, removeMedia, retryUpload: () => { if (mediaFile) void uploadMediaFile(mediaFile); },
     publish, publishing, submitError, publishedSpot,
   };
 }

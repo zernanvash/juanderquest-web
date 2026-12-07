@@ -246,7 +246,68 @@ export interface WalletModel {
   balanceJdq: number;
 }
 
-export type SpotMarkerKind = 'spot' | 'merchant' | 'quest';
+export type SpotMarkerKind = 'spot' | 'merchant' | 'quest' | 'quest_done';
+
+export interface ServerMapCluster {
+  id: string;
+  lat: number;
+  lng: number;
+  count: number;
+  categories?: Record<string, number>;
+}
+
+export interface SpotsMapViewportResponse {
+  markers: SpotModel[];
+  clusters: ServerMapCluster[];
+  total: number;
+}
+
+export async function fetchSpotsMapViewport(params: {
+  bbox: string;
+  zoom: number;
+  categories?: string[];
+  tier?: 'featured' | 'standard' | 'review';
+  signal?: AbortSignal;
+}): Promise<SpotsMapViewportResponse> {
+  const res = await api.get('/spots/map', {
+    params: {
+      bbox: params.bbox,
+      zoom: Math.max(0, Math.min(22, Math.round(params.zoom))),
+      categories: params.categories?.length ? params.categories.join(',') : undefined,
+      tier: params.tier,
+    },
+    signal: params.signal,
+  });
+  const payload = res.data?.data ?? {};
+  const rawMarkers = Array.isArray(payload.markers) ? payload.markers : [];
+  const rawClusters = Array.isArray(payload.clusters) ? payload.clusters : [];
+  return {
+    markers: rawMarkers.map(normalizeSpot),
+    clusters: rawClusters.map((c: any, idx: number) => ({
+      id: String(c.id ?? `cluster-${idx}-${c.lat}-${c.lng}`),
+      lat: Number(c.lat ?? c.gps_lat ?? 0),
+      lng: Number(c.lng ?? c.gps_lng ?? 0),
+      count: Number(c.count ?? 0),
+      categories: c.categories,
+    })),
+    total: Number(res.data?.meta?.total ?? rawMarkers.length),
+  };
+}
+
+export async function searchSpotsTypeahead(
+  q: string,
+  limit = 10,
+  signal?: AbortSignal,
+): Promise<SpotModel[]> {
+  const trimmed = q.trim();
+  if (trimmed.length < 2) return [];
+  const res = await api.get('/spots/search', {
+    params: { q: trimmed, limit },
+    signal,
+  });
+  const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+  return rows.map(normalizeSpot);
+}
 
 export interface SpotLocalPartner {
   merchantId: string;
@@ -276,6 +337,7 @@ export interface SpotModel {
   imageUrl: string;
   photos?: string[];
   assetIds?: string[];
+  attachedAssets?: Array<{ id: string; url: string; mediaType?: string; isPrimary?: boolean }>;
   sourceType: string;
   sourceName: string;
   sourceUrl?: string;
@@ -336,14 +398,50 @@ export async function uploadSpotMedia(file: File): Promise<UploadedAssetModel> {
 
 export const uploadSpotPhoto = uploadSpotMedia;
 
+export async function submitSpotPhoto(spotId: string, assetId: string, caption?: string) {
+  const res = await api.post(`/spots/${encodeURIComponent(spotId)}/photos`, {
+    asset_id: assetId,
+    ...(caption?.trim() ? { caption: caption.trim() } : {}),
+  });
+  return res.data;
+}
 
-const DEFAULT_SPOT_IMAGES: Record<string, string> = {
-  'hundred-islands-national-park': 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1200&q=80',
-  'patar-white-beach': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-  'bolinao-falls-1': 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=80',
-  'third-wave-cafe-dagupan': 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80',
-  'minor-basilica-of-manaoag': 'https://images.unsplash.com/photo-1548625361-16a9a087192a?auto=format&fit=crop&w=1200&q=80',
-};
+export async function setSpotCoverPhoto(spotId: string, assetId: string) {
+  const res = await api.patch(`/spots/${encodeURIComponent(spotId)}/cover`, {
+    asset_id: assetId,
+  });
+  return res.data;
+}
+
+export async function updateSpotDetails(
+  spotId: string,
+  payload: {
+    name?: string;
+    description?: string;
+    category?: string;
+    municipality?: string;
+    address?: string;
+    gps_lat?: number;
+    gps_lng?: number;
+  },
+) {
+  const res = await api.patch(`/spots/${encodeURIComponent(spotId)}`, payload);
+  return res.data;
+}
+
+export async function linkMerchantLocation(spotId: string) {
+  const res = await api.put('/merchant/location', { spot_id: spotId });
+  return res.data;
+}
+
+export async function claimMerchantLocation(spotId: string, note?: string) {
+  const res = await api.post('/merchant/location/claim', {
+    spot_id: spotId,
+    ...(note?.trim() ? { note: note.trim() } : {}),
+  });
+  return res.data;
+}
+
 
 export function normalizeSpot(raw: any): SpotModel {
   const rawPartner = raw.local_partner ?? raw.localPartner ?? null;
@@ -375,7 +473,10 @@ export function normalizeSpot(raw: any): SpotModel {
 
   const explicitMarkerKind = raw.marker_kind ?? raw.markerKind;
   const markerKind: SpotMarkerKind =
-    explicitMarkerKind === 'quest' || explicitMarkerKind === 'merchant' || explicitMarkerKind === 'spot'
+    explicitMarkerKind === 'quest' ||
+    explicitMarkerKind === 'quest_done' ||
+    explicitMarkerKind === 'merchant' ||
+    explicitMarkerKind === 'spot'
       ? explicitMarkerKind
       : explicitMarkerKind === undefined && raw.markerKind === undefined
         ? (activeQuestCount > 0 ? 'quest' : 'spot')
@@ -419,13 +520,23 @@ export function normalizeSpot(raw: any): SpotModel {
     bestTime: Array.isArray(raw.best_time) ? raw.best_time : [],
     hours: raw.hours || {},
     amenities: raw.amenities || [],
-    imageUrl: raw.image_url || DEFAULT_SPOT_IMAGES[raw.slug] || '',
+    imageUrl: raw.image_url || '',
     photos: [
-      raw.image_url || DEFAULT_SPOT_IMAGES[raw.slug],
+      raw.image_url,
       ...(Array.isArray(raw.attached_assets) ? raw.attached_assets.map((a: { url?: string }) => a?.url).filter(Boolean) : []),
       ...(Array.isArray(raw.photos) ? raw.photos : []),
     ].filter(Boolean).filter((url, idx, arr) => arr.indexOf(url) === idx) as string[],
     assetIds: raw.asset_ids || [],
+    attachedAssets: Array.isArray(raw.attached_assets)
+      ? raw.attached_assets
+          .filter((a: any) => a && a.id && a.url)
+          .map((a: any) => ({
+            id: String(a.id),
+            url: String(a.url),
+            mediaType: a.media_type ?? a.mediaType,
+            isPrimary: Boolean(a.is_primary ?? a.isPrimary),
+          }))
+      : [],
     sourceType: raw.source_type,
     sourceName: raw.source_name,
     sourceUrl: raw.source_url || undefined,
@@ -901,7 +1012,7 @@ export function normalizeCampaign(raw: any): CampaignModel {
     category: raw.category,
     locationName: raw.location_name,
     municipality: raw.municipality || raw.location_name.split(',')[0].trim(),
-    bannerImageUrl: raw.banner_image_url || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80',
+    bannerImageUrl: raw.banner_image_url || '',
     description: raw.description,
     eventDate: raw.event_date || raw.created_at,
     startDate: raw.start_date || raw.event_date || raw.created_at,

@@ -23,7 +23,7 @@ import { useSavedLibrary } from '@/lib/saved-library';
 import { appRoutes } from '@/lib/routes';
 
 export default function SavedLibraryPage() {
-  const { library, toggle } = useSavedLibrary();
+  const { library, toggle, syncedWithServer } = useSavedLibrary();
   const [spots, setSpots] = useState<SpotModel[]>([]);
   const [quests, setQuests] = useState<QuestModel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,9 +124,9 @@ export default function SavedLibraryPage() {
                   <Bookmark className="h-3.5 w-3.5 fill-current text-[#B45309]" />
                   Traveler Logbook
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/70 px-2.5 py-0.5 text-[10px] font-bold text-[#2D6A4F] border border-emerald-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/70 px-2.5 py-0.5 text-[11px] font-bold text-[#2D6A4F] border border-emerald-200">
                   <ShieldCheck className="h-3 w-3" />
-                  Private Browser Storage
+                  {syncedWithServer ? 'Synced to Account' : 'Saved on This Device'}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#2C221E] tracking-tight">

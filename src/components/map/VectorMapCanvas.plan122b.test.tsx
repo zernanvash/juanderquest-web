@@ -158,6 +158,8 @@ describe('Plan 122b web map marker hierarchy & Local Partner metadata', () => {
       ['get', 'marker_kind'],
       'quest',
       'jdq-pin-quest',
+      'quest_done',
+      'jdq-pin-quest-done',
       'merchant',
       'jdq-pin-merchant',
       'jdq-pin-spot',

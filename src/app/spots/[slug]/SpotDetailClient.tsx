@@ -25,9 +25,26 @@ import {
   PlusCircle,
   Loader2,
   Store,
+  Pencil,
+  ImagePlus,
+  Stamp,
 } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
-import { api, normalizeSpot, SpotModel, isVideoMedia, createAuthorQuest, toggleSpotLike, getLocalLikedSpots } from '@/lib/api';
+import {
+  api,
+  normalizeSpot,
+  SpotModel,
+  isVideoMedia,
+  createAuthorQuest,
+  toggleSpotLike,
+  getLocalLikedSpots,
+  uploadSpotMedia,
+  submitSpotPhoto,
+  setSpotCoverPhoto,
+  fetchMerchantMe,
+  linkMerchantLocation,
+  claimMerchantLocation,
+} from '@/lib/api';
 import { fetchWithCache } from '@/lib/cache';
 import { useAuth } from '@/lib/auth';
 import { COPY, formatPoints } from '@/lib/copy';
@@ -106,6 +123,116 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initia
 
   const { user } = useAuth();
   const isAuthor = Boolean(user?.id && spot?.createdBy && user.id === spot.createdBy);
+  const canPickCover = Boolean(isAuthor || user?.role === 'admin');
+
+  // WP-3: Multi-photo upload, Author/Admin cover picker, Nearby Suki, Merchant link
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoUploadMessage, setPhotoUploadMessage] = useState<string | null>(null);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [coverUpdatingId, setCoverUpdatingId] = useState<string | null>(null);
+  const [coverMessage, setCoverMessage] = useState<string | null>(null);
+  const [nearbySuki, setNearbySuki] = useState<Array<{ id: string; title: string; merchant_name?: string; reward_title?: string }>>([]);
+  const [hasMerchant, setHasMerchant] = useState(false);
+  const [merchantLinking, setMerchantLinking] = useState(false);
+  const [merchantLinkNotice, setMerchantLinkNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setHasMerchant(false);
+      setNearbySuki([]);
+      return;
+    }
+    fetchMerchantMe()
+      .then((me) => {
+        if (active) setHasMerchant(Boolean(me?.has_merchant));
+      })
+      .catch(() => {
+        if (active) setHasMerchant(false);
+      });
+    api
+      .get('/suki/programs')
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+        setNearbySuki(
+          rows.slice(0, 3).map((p: any) => ({
+            id: String(p.id),
+            title: String(p.title || p.name || 'Suki Loyalty'),
+            merchant_name: p.merchant_name ? String(p.merchant_name) : undefined,
+            reward_title: p.reward_title ? String(p.reward_title) : undefined,
+          })),
+        );
+      })
+      .catch(() => {
+        if (active) setNearbySuki([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const handleMultiPhotoUpload = async (files: FileList | null) => {
+    if (!spot || !files || files.length === 0) return;
+    if (!user) {
+      setSignInPrompt({ open: true, actionLabel: 'add photos to this destination' });
+      return;
+    }
+    setPhotoUploading(true);
+    setPhotoUploadMessage(null);
+    setPhotoUploadError(null);
+    let uploaded = 0;
+    try {
+      for (const file of Array.from(files).slice(0, 6)) {
+        const asset = await uploadSpotMedia(file);
+        await submitSpotPhoto(spot.id, asset.asset_id);
+        uploaded += 1;
+      }
+      setPhotoUploadMessage(
+        uploaded === 1
+          ? '1 photo uploaded and sent for admin review.'
+          : `${uploaded} photos uploaded and sent for admin review.`,
+      );
+    } catch (err: any) {
+      setPhotoUploadError(err?.response?.data?.error?.message || 'Could not upload photo(s). Please try again.');
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
+  const handlePickCover = async (assetId: string, url: string) => {
+    if (!spot || !canPickCover || coverUpdatingId) return;
+    setCoverUpdatingId(assetId);
+    setCoverMessage(null);
+    try {
+      await setSpotCoverPhoto(spot.id, assetId);
+      setSpot((prev) => (prev ? { ...prev, imageUrl: url } : prev));
+      setCoverMessage('Cover photo updated.');
+    } catch (err: any) {
+      setCoverMessage(err?.response?.data?.error?.message || 'Could not update cover photo.');
+    } finally {
+      setCoverUpdatingId(null);
+    }
+  };
+
+  const handleMerchantLocationAction = async () => {
+    if (!spot || !hasMerchant || merchantLinking) return;
+    setMerchantLinking(true);
+    setMerchantLinkNotice(null);
+    try {
+      if (isAuthor) {
+        await linkMerchantLocation(spot.id);
+        setMerchantLinkNotice('Your merchant location is now linked to this spot.');
+      } else {
+        await claimMerchantLocation(spot.id);
+        setMerchantLinkNotice('Location claim submitted for admin review.');
+      }
+    } catch (err: any) {
+      setMerchantLinkNotice(err?.response?.data?.error?.message || 'Could not link merchant location.');
+    } finally {
+      setMerchantLinking(false);
+    }
+  };
 
   // Author Quest Creation State
   const [isQuestModalOpen, setIsQuestModalOpen] = useState(false);
@@ -1157,6 +1284,179 @@ export const SpotDetailClient: React.FC<SpotDetailClientProps> = ({ slug, initia
                             </Link>
                           ))}
                         </div>
+                      </div>
+                    )}
+
+                    {/* 4. Author Edit & Cover Photo Picker (Plan 129 WP-3) */}
+                    {(isAuthor || canPickCover) && (
+                      <div
+                        data-testid="spot-author-controls"
+                        className="bg-[#FAF8F4] p-5 rounded-2xl border border-[#E2DDD3] space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-xs font-black text-[#582F0E] uppercase tracking-wider">
+                            Destination Tools
+                          </h3>
+                          {isAuthor && (
+                            <Link
+                              href={`/spots/${encodeURIComponent(spot.slug || spot.id)}/edit`}
+                              data-testid="edit-spot-link"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] px-3 py-1.5 text-xs font-bold text-white transition"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit Spot</span>
+                            </Link>
+                          )}
+                        </div>
+
+                        {canPickCover && (spot.attachedAssets?.length ?? 0) > 0 && (
+                          <div className="space-y-2 pt-2 border-t border-[#E2DDD3]" data-testid="cover-photo-picker">
+                            <p className="text-xs font-bold text-[#141C16]">Choose Cover Photo</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {spot.attachedAssets!
+                                .filter((a) => a.mediaType !== 'video')
+                                .map((asset) => {
+                                  const isCurrent = spot.imageUrl === asset.url;
+                                  return (
+                                    <button
+                                      key={asset.id}
+                                      type="button"
+                                      disabled={coverUpdatingId === asset.id}
+                                      onClick={() => void handlePickCover(asset.id, asset.url)}
+                                      className={`relative aspect-square overflow-hidden rounded-xl border-2 transition cursor-pointer ${
+                                        isCurrent
+                                          ? 'border-[#2D6A4F] ring-2 ring-[#2D6A4F]/30'
+                                          : 'border-[#E2DDD3] hover:border-[#2D6A4F]'
+                                      }`}
+                                      aria-label={isCurrent ? 'Current cover photo' : `Set photo ${asset.id} as cover`}
+                                    >
+                                      <img src={asset.url} alt="" className="h-full w-full object-cover" />
+                                      <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-[10px] font-bold text-white text-center">
+                                        {isCurrent ? 'Cover' : coverUpdatingId === asset.id ? 'Saving…' : 'Set cover'}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                            {coverMessage && (
+                              <p role="status" className="text-xs font-bold text-[#1B4332]">
+                                {coverMessage}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 5. Community Multi-Photo Upload (POST /spots/:id/photos) */}
+                    <div
+                      data-testid="spot-photo-upload-card"
+                      className="bg-[#FAF8F4] p-5 rounded-2xl border border-[#E2DDD3] space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-black text-[#582F0E] uppercase tracking-wider flex items-center gap-1.5">
+                          <ImagePlus className="w-3.5 h-3.5 text-[#2D6A4F]" />
+                          <span>Contribute Photos</span>
+                        </h3>
+                      </div>
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Share recent photos from your visit. Approved photos appear in this destination&apos;s gallery.
+                      </p>
+                      <label className="inline-flex items-center justify-center gap-2 w-full rounded-xl border border-dashed border-[#2D6A4F]/50 bg-white hover:bg-emerald-50/40 px-3 py-2.5 text-xs font-bold text-[#1B4332] transition cursor-pointer">
+                        {photoUploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Uploading photos…</span>
+                          </>
+                        ) : (
+                          <>
+                            <Camera className="w-4 h-4" />
+                            <span>Upload photos</span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          disabled={photoUploading}
+                          onChange={(e) => {
+                            void handleMultiPhotoUpload(e.target.files);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                          data-testid="spot-multi-photo-input"
+                        />
+                      </label>
+                      {photoUploadMessage && (
+                        <p role="status" className="text-xs font-bold text-[#1B4332]">
+                          {photoUploadMessage}
+                        </p>
+                      )}
+                      {photoUploadError && (
+                        <p role="alert" className="text-xs font-bold text-red-700">
+                          {photoUploadError}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* 6. Nearby Suki Row (GET /suki/programs) */}
+                    {nearbySuki.length > 0 && (
+                      <div
+                        data-testid="spot-nearby-suki"
+                        className="bg-[#FAF8F4] p-5 rounded-2xl border border-[#E2DDD3] space-y-3"
+                      >
+                        <h3 className="text-xs font-black text-[#582F0E] uppercase tracking-wider flex items-center gap-1.5">
+                          <Stamp className="w-3.5 h-3.5 text-[#D97706]" />
+                          <span>Nearby Suki Loyalty</span>
+                        </h3>
+                        <div className="space-y-2">
+                          {nearbySuki.map((prog) => (
+                            <Link
+                              key={prog.id}
+                              href={`/suki/${encodeURIComponent(prog.id)}`}
+                              className="block rounded-xl bg-white border border-[#E2DDD3] hover:border-[#D97706] p-3 transition"
+                            >
+                              <p className="text-xs font-bold text-[#141C16] truncate">{prog.title}</p>
+                              {(prog.merchant_name || prog.reward_title) && (
+                                <p className="text-[11px] text-[var(--color-text-muted)] truncate mt-0.5">
+                                  {[prog.merchant_name, prog.reward_title].filter(Boolean).join(' · ')}
+                                </p>
+                              )}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 7. Merchant Location-Link CTA */}
+                    {hasMerchant && (
+                      <div
+                        data-testid="spot-merchant-link-cta"
+                        className="bg-amber-50/70 p-5 rounded-2xl border border-amber-200 space-y-2.5"
+                      >
+                        <h3 className="text-xs font-black text-[#582F0E] uppercase tracking-wider flex items-center gap-1.5">
+                          <Store className="w-3.5 h-3.5 text-[#D97706]" />
+                          <span>Merchant Location</span>
+                        </h3>
+                        <p className="text-xs text-[#514532]">
+                          {isAuthor
+                            ? 'Link your merchant profile directly to this destination you authored.'
+                            : 'Own or operate this place? Submit a claim to link your merchant profile.'}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={merchantLinking}
+                          onClick={() => void handleMerchantLocationAction()}
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#582F0E] hover:bg-[#3F210A] px-4 py-2.5 text-xs font-bold text-white transition cursor-pointer disabled:opacity-60"
+                        >
+                          {merchantLinking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Store className="w-3.5 h-3.5" />}
+                          <span>{isAuthor ? 'Link my merchant here' : 'Claim merchant location'}</span>
+                        </button>
+                        {merchantLinkNotice && (
+                          <p role="status" className="text-xs font-bold text-[#582F0E]">
+                            {merchantLinkNotice}
+                          </p>
+                        )}
                       </div>
                     )}
                   </aside>

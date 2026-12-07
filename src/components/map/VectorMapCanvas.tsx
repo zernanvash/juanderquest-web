@@ -23,6 +23,7 @@ export const PIN_IMAGE_IDS = {
   spot: 'jdq-pin-spot',
   merchant: 'jdq-pin-merchant',
   quest: 'jdq-pin-quest',
+  quest_done: 'jdq-pin-quest-done',
   selected: 'jdq-pin-selected',
   slimmer: 'jdq-pin-slimmer',
 } as const;
@@ -32,6 +33,8 @@ export const SPOT_PIN_ICON_EXPRESSION = [
   ['get', 'marker_kind'],
   'quest',
   PIN_IMAGE_IDS.quest,
+  'quest_done',
+  PIN_IMAGE_IDS.quest_done,
   'merchant',
   PIN_IMAGE_IDS.merchant,
   PIN_IMAGE_IDS.spot,
@@ -40,7 +43,12 @@ export const SPOT_PIN_ICON_EXPRESSION = [
 export function resolveSpotMarkerKind(
   spot: Pick<SpotModel, 'markerKind' | 'isLocalPartner' | 'localPartner' | 'activeQuestCount' | 'questId'>,
 ): SpotMarkerKind {
-  if (spot.markerKind === 'quest' || spot.markerKind === 'merchant' || spot.markerKind === 'spot') {
+  if (
+    spot.markerKind === 'quest' ||
+    spot.markerKind === 'quest_done' ||
+    spot.markerKind === 'merchant' ||
+    spot.markerKind === 'spot'
+  ) {
     return spot.markerKind;
   }
   if ((spot.activeQuestCount ?? 0) > 0 || Boolean(spot.questId)) {
@@ -77,7 +85,15 @@ export function hasLocalPartnerMarkers(spots: SpotModel[]): boolean {
   );
 }
 
-export function MapMarkerLegend({ spots }: { spots: SpotModel[] }) {
+export function MapMarkerLegend({
+  spots,
+  showDoneQuests,
+  onToggleDoneQuests,
+}: {
+  spots: SpotModel[];
+  showDoneQuests?: boolean;
+  onToggleDoneQuests?: () => void;
+}) {
   const showLocalPartner = hasLocalPartnerMarkers(spots);
   return (
     <div
@@ -99,11 +115,30 @@ export function MapMarkerLegend({ spots }: { spots: SpotModel[] }) {
         <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FFB703] ring-1 ring-[#582F0E]" />
         <span>Quest Available</span>
       </span>
+      {onToggleDoneQuests ? (
+        <button
+          type="button"
+          onClick={onToggleDoneQuests}
+          aria-pressed={Boolean(showDoneQuests)}
+          data-testid="map-done-toggle"
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-black uppercase tracking-wider border transition cursor-pointer ${
+            showDoneQuests
+              ? 'bg-[#2D6A4F]/15 text-[#1B4332] border-[#2D6A4F]/40'
+              : 'bg-stone-100 text-stone-500 border-stone-300'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${showDoneQuests ? 'bg-[#64748B]' : 'bg-stone-400'}`}
+          />
+          <span>DONE</span>
+        </button>
+      ) : null}
     </div>
   );
 }
 
-type PinVariant = 'spot' | 'merchant' | 'quest';
+type PinVariant = 'spot' | 'merchant' | 'quest' | 'quest_done';
 
 export function registerHierarchicalPinImages(
   map: { hasImage: (name: string) => boolean; addImage: (name: string, image: ImageData) => unknown },
@@ -142,9 +177,11 @@ export function registerHierarchicalPinImages(
     const palette =
       variant === 'quest'
         ? { fill: '#FFB703', stroke: '#582F0E', center: '#582F0E' }
-        : variant === 'merchant'
-          ? { fill: '#D97706', stroke: '#78350F', center: '#FFFFFF' }
-          : { fill: '#2D6A4F', stroke: '#1B4332', center: '#FFFFFF' };
+        : variant === 'quest_done'
+          ? { fill: '#64748B', stroke: '#334155', center: '#FFFFFF' }
+          : variant === 'merchant'
+            ? { fill: '#D97706', stroke: '#78350F', center: '#FFFFFF' }
+            : { fill: '#2D6A4F', stroke: '#1B4332', center: '#FFFFFF' };
 
     const path = new Path2D(
       selected
@@ -186,6 +223,7 @@ export function registerHierarchicalPinImages(
   registerPinImage(PIN_IMAGE_IDS.spot, 20, 28, false, 'spot');
   registerPinImage(PIN_IMAGE_IDS.merchant, 20, 28, false, 'merchant');
   registerPinImage(PIN_IMAGE_IDS.quest, 20, 28, false, 'quest');
+  registerPinImage(PIN_IMAGE_IDS.quest_done, 20, 28, false, 'quest_done');
   registerPinImage(PIN_IMAGE_IDS.slimmer, 20, 28, false, 'spot');
   registerPinImage(PIN_IMAGE_IDS.selected, 26, 34, true, 'spot');
 }
@@ -205,6 +243,8 @@ export interface VectorMapCanvasProps {
   draftPin?: SpotPostingPin | null;
   /** Map centre after each move (Plan 70: the posting crosshair aims here). */
   onCenterChange?: (center: { lat: number; lng: number; zoom: number }) => void;
+  /** Viewport bbox + zoom after initial load and camera moves (Plan 129 WP-3). */
+  onViewportChange?: (viewport: { bbox: string; zoom: number }) => void;
   // User location
   userLocation?: { lat: number; lng: number; accuracy: number } | null;
   /** Trip or trail drawn on top of the map: a route line and numbered points (Plan 64). */
@@ -254,9 +294,11 @@ export function VectorMapCanvas({
   onDropPin,
   draftPin,
   onCenterChange,
+  onViewportChange,
   userLocation,
   overlay,
 }: VectorMapCanvasProps) {
+  const onViewportChangeRef = useLatestRef(onViewportChange);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -628,6 +670,7 @@ export function VectorMapCanvas({
           const bounds = map.getBounds();
           const zoom = Math.floor(map.getZoom());
           const bboxStr = `${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`;
+          onViewportChangeRef.current?.({ bbox: bboxStr, zoom });
           fetchAdminAreas({ bbox: bboxStr, zoom })
             .then((areas) => {
               const src = map.getSource('admin-places') as GeoJSONSource | undefined;
@@ -692,6 +735,7 @@ export function VectorMapCanvas({
       const bounds = map.getBounds();
       const zoom = Math.floor(map.getZoom());
       const bboxStr = `${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`;
+      onViewportChangeRef.current?.({ bbox: bboxStr, zoom });
 
       const areas = await fetchAdminAreas({ bbox: bboxStr, zoom });
 

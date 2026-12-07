@@ -21,6 +21,12 @@ vi.mock('@/lib/api', () => ({
   createAuthorQuest: vi.fn(),
   toggleSpotLike: vi.fn().mockResolvedValue({ liked: true }),
   getLocalLikedSpots: () => ({}),
+  fetchMerchantMe: vi.fn().mockResolvedValue({ has_merchant: false }),
+  uploadSpotMedia: vi.fn(),
+  submitSpotPhoto: vi.fn(),
+  setSpotCoverPhoto: vi.fn(),
+  linkMerchantLocation: vi.fn(),
+  claimMerchantLocation: vi.fn(),
 }));
 vi.mock('@/lib/cache', () => ({ fetchWithCache: async (_key: string, fetcher: () => Promise<unknown>) => ({ data: await fetcher() }) }));
 vi.mock('@/components/Navigation', () => ({ Navigation: ({ children }: React.PropsWithChildren) => <div>{children}</div> }));

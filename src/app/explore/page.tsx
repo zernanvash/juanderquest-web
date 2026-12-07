@@ -16,8 +16,39 @@ interface InitialFeedPayload {
   refreshSeed: string | null;
 }
 
-async function loadInitialFeed(): Promise<InitialFeedPayload> {
+async function loadInitialFeed(category?: string, municipality?: string): Promise<InitialFeedPayload> {
   const base = getServerApiBaseUrl();
+  const activeCategory = category && category !== 'ALL' ? category : '';
+  const activeMunicipality = municipality && municipality !== 'ALL' ? municipality : '';
+  const hasFilters = Boolean(activeCategory || activeMunicipality);
+
+  if (hasFilters) {
+    try {
+      const params = new URLSearchParams({ limit: '10' });
+      if (activeCategory) params.set('categories', activeCategory);
+      if (activeMunicipality) params.set('municipality', activeMunicipality);
+      const spotsRes = await fetch(`${base}/spots?${params.toString()}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (spotsRes.ok) {
+        const body = await spotsRes.json();
+        if (body?.success && Array.isArray(body.data)) {
+          const nextCursor = typeof body.meta?.next_cursor === 'string' ? body.meta.next_cursor : null;
+          return {
+            spots: (body.data as Parameters<typeof normalizeSpot>[0][]).map(normalizeSpot),
+            cursor: nextCursor,
+            hasMore: Boolean(nextCursor),
+            refreshSeed: null,
+          };
+        }
+      }
+    } catch {
+      // Keep client fallback ready when backend is unreachable.
+    }
+    return { spots: [], cursor: null, hasMore: false, refreshSeed: null };
+  }
+
   const refreshSeed = makeServerRefreshSeed();
   try {
     const feedRes = await fetch(
@@ -80,8 +111,20 @@ async function loadInitialSpotlight(): Promise<JuanChoiceSpotlight | null> {
   }
 }
 
-export default async function ExplorePage() {
-  const [feed, spotlight] = await Promise.all([loadInitialFeed(), loadInitialSpotlight()]);
+export default async function ExplorePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ category?: string; municipality?: string }>;
+}) {
+  const resolved = searchParams ? await searchParams : {};
+  const initialCategory = typeof resolved.category === 'string' && resolved.category.trim() ? resolved.category.trim() : 'ALL';
+  const initialMunicipality =
+    typeof resolved.municipality === 'string' && resolved.municipality.trim() ? resolved.municipality.trim() : 'ALL';
+
+  const [feed, spotlight] = await Promise.all([
+    loadInitialFeed(initialCategory, initialMunicipality),
+    loadInitialSpotlight(),
+  ]);
 
   return (
     <ExploreClient
@@ -90,6 +133,8 @@ export default async function ExplorePage() {
       initialHasMore={feed.hasMore}
       initialRefreshSeed={feed.refreshSeed}
       initialSpotlight={spotlight}
+      initialCategory={initialCategory}
+      initialMunicipality={initialMunicipality}
     />
   );
 }

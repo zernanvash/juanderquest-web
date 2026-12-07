@@ -6,7 +6,14 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Map as LeafletMap, FeatureGroup as LeafletFeatureGroup, TileLayer as LeafletTileLayer, Marker as LeafletMarker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { api, normalizeQuest, normalizeSpot, QuestModel, SpotModel } from '@/lib/api';
+import {
+  api,
+  fetchSpotsMapViewport,
+  normalizeQuest,
+  QuestModel,
+  ServerMapCluster,
+  SpotModel,
+} from '@/lib/api';
 import { fetchWithCache } from '@/lib/cache';
 import { useAuth } from '@/lib/auth';
 import { MissionPill } from '@/components/MissionPill';
@@ -51,6 +58,7 @@ import {
 
 const PHILIPPINES_CENTER: [number, number] = [15.89, 120.30];
 const PANGASINAN_CENTER: [number, number] = [16.03, 120.33];
+const DEFAULT_MAP_BBOX = '119.5,15.4,121.1,16.6';
 const MAP_CENTER = PANGASINAN_CENTER;
 const DESTINATIONS_MIN_ZOOM = 9;
 const INITIAL_MACRO_ZOOM = 7;
@@ -203,6 +211,11 @@ export default function QuestMapPage() {
   const { library: savedLibrary, toggle: toggleSaved, isSaved } = useSavedLibrary();
   const [quests, setQuests] = useState<QuestModel[]>([]);
   const [spots, setSpots] = useState<SpotModel[]>([]);
+  const [serverClusters, setServerClusters] = useState<ServerMapCluster[]>([]);
+  const [showDoneQuests, setShowDoneQuests] = useState<boolean>(true);
+  const viewportFetchAbortRef = useRef<AbortController | null>(null);
+  const viewportFetchTimerRef = useRef<number | null>(null);
+  const lastViewportKeyRef = useRef<string>('');
   const [selectedItem, setSelectedItem] = useState<{ type: 'quest' | 'spot'; data: QuestModel | SpotModel } | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'quests' | 'spots' | 'saved'>('all');
   const [currentZoom, setCurrentZoom] = useState<number>(REGIONAL_ZOOM);
@@ -269,11 +282,49 @@ export default function QuestMapPage() {
   const allCoordinatesRef = useRef<[number, number][]>([]);
   const fittedRef = useRef(false);
 
+  const loadViewportSpots = useCallback(async (bbox: string, zoom: number) => {
+    const roundedZoom = Math.max(0, Math.min(22, Math.round(zoom)));
+    const key = `${bbox}@${roundedZoom}`;
+    if (key === lastViewportKeyRef.current) return;
+    lastViewportKeyRef.current = key;
+    viewportFetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    viewportFetchAbortRef.current = controller;
+    try {
+      const viewport = await fetchSpotsMapViewport({
+        bbox,
+        zoom: roundedZoom,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setServerClusters(viewport.clusters);
+      if (viewport.markers.length > 0) {
+        setSpots(viewport.markers);
+      }
+    } catch {
+      // Keep last loaded viewport markers if a transient pan fetch aborts or fails.
+    }
+  }, []);
+
+  const scheduleViewportFetch = useCallback(
+    (bbox: string, zoom: number) => {
+      if (typeof window === 'undefined') return;
+      if (viewportFetchTimerRef.current !== null) {
+        window.clearTimeout(viewportFetchTimerRef.current);
+      }
+      viewportFetchTimerRef.current = window.setTimeout(() => {
+        viewportFetchTimerRef.current = null;
+        void loadViewportSpots(bbox, zoom);
+      }, 220);
+    },
+    [loadViewportSpots],
+  );
+
   const fetchData = useCallback(async (forceRefresh = false): Promise<void> => {
     setLoading(true);
     setError(null);
     try {
-      const [questsRes, spotsRes] = await Promise.all([
+      const [questsRes, spotsViewport] = await Promise.all([
         fetchWithCache(
           'map_quests',
           async () => {
@@ -282,20 +333,14 @@ export default function QuestMapPage() {
           },
           { ttlMs: 120_000, forceRefresh }
         ),
-        fetchWithCache(
-          'map_spots',
-          async () => {
-            const res = await api.get('/spots');
-            return (res.data.data as Parameters<typeof normalizeSpot>[0][]).map(normalizeSpot);
-          },
-          { ttlMs: 120_000, forceRefresh }
-        ),
+        fetchSpotsMapViewport({ bbox: DEFAULT_MAP_BBOX, zoom: REGIONAL_ZOOM }),
       ]);
 
       const loadedQuests = questsRes.data;
-      const loadedSpots = spotsRes.data;
+      const loadedSpots = spotsViewport.markers;
       setQuests(loadedQuests);
       setSpots(loadedSpots);
+      setServerClusters(spotsViewport.clusters);
 
       // Check URL search parameters for initial focus
       if (typeof window !== 'undefined') {
@@ -384,11 +429,8 @@ export default function QuestMapPage() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('add') === '1') {
-      if (!user) {
-        setSignInPrompt({ open: true, actionLabel: 'Pin a destination' });
-      } else {
-        setPinPlacementActive(true);
-      }
+      // Plan 129 WP-3: ungated "Add Spot Here" pin handoff directly to /map/add-spot
+      setPinPlacementActive(true);
       router.replace('/map');
     }
   }, [user, router]);
@@ -748,16 +790,22 @@ export default function QuestMapPage() {
     setAimCenter({ lat: center.lat, lng: center.lng });
   }, [pinPlacementActive, mapViewportNonce]);
 
-  // Plan 70: remember where the traveler was looking; /map/add-spot falls back to it.
+  // Plan 70 + Plan 129 WP-3: remember where the traveler was looking and refresh viewport /spots/map.
   useEffect(() => {
     if (!mapViewportNonce) return;
+    const map = mapInstanceRef.current || retainedMap;
+    if (map) {
+      const b = map.getBounds();
+      const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+      scheduleViewportFetch(bbox, map.getZoom());
+    }
     const timer = window.setTimeout(() => {
-      const map = mapInstanceRef.current || retainedMap;
-      const center = map?.getCenter?.();
-      if (center) saveLastMapCenter({ lat: center.lat, lng: center.lng, zoom: map!.getZoom() });
+      const activeMap = mapInstanceRef.current || retainedMap;
+      const center = activeMap?.getCenter?.();
+      if (center) saveLastMapCenter({ lat: center.lat, lng: center.lng, zoom: activeMap!.getZoom() });
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [mapViewportNonce]);
+  }, [mapViewportNonce, scheduleViewportFetch]);
 
   const handleContinueWithPlace = useCallback((pin: SpotPostingPin, recognition: SpotRecognition | null) => {
     handlePlaceDestinationPin(pin.lat, pin.lng, recognition);
@@ -778,6 +826,11 @@ export default function QuestMapPage() {
     setPinPlacementActive(false);
   }, []);
 
+  const visibleSpotsForMap = useMemo(
+    () => (showDoneQuests ? spots : spots.filter((s) => s.markerKind !== 'quest_done')),
+    [spots, showDoneQuests],
+  );
+
   const markerCandidates = useMemo(() => {
     const items: Array<{ type: 'spot' | 'quest'; data: SpotModel | QuestModel }> = [];
     const points: MapClusterPoint[] = [];
@@ -794,7 +847,7 @@ export default function QuestMapPage() {
       }
     }
     if (filterType === 'all' || filterType === 'spots' || filterType === 'saved') {
-      for (const spot of spots) {
+      for (const spot of visibleSpotsForMap) {
         if (filterType === 'saved' && !isSaved('spots', spot.id)) continue;
         items.push({ type: 'spot', data: spot });
         const id = `spot:${spot.id}`;
@@ -804,7 +857,7 @@ export default function QuestMapPage() {
       }
     }
     return { items, points, byId };
-  }, [quests, spots, filterType, isSaved, savedLibrary, selectedItem?.type, selectedItem?.data.id]);
+  }, [quests, visibleSpotsForMap, filterType, isSaved, savedLibrary, selectedItem?.type, selectedItem?.data.id]);
   const clusteredDestinations = useMemo(
     () => clusterPoints(markerCandidates.points, clusterZoom),
     [markerCandidates.points, clusterZoom],
@@ -1179,7 +1232,7 @@ export default function QuestMapPage() {
               <VectorMapCanvas
                 overlay={tripOverlay}
                 selectedAreaId={activeArea?.id || null}
-                allSpots={spots}
+                allSpots={visibleSpotsForMap}
                 onSelectArea={(areaId) => {
                   const areaDef = resolveAreaByIdOrName(areaId) || {
                     id: areaId,
@@ -1221,14 +1274,44 @@ export default function QuestMapPage() {
                   saveLastMapCenter(center);
                   if (pinPlacementRef.current) setAimCenter({ lat: center.lat, lng: center.lng });
                 }}
+                onViewportChange={({ bbox, zoom }) => {
+                  scheduleViewportFetch(bbox, zoom);
+                }}
                 userLocation={userLocation}
               />
+              <div className="pointer-events-none absolute bottom-24 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2">
+                {serverClusters.length > 0 && (
+                  <span
+                    data-testid="map-server-clusters-badge"
+                    className="pointer-events-auto rounded-2xl border border-[#E3DFD5] bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#582F0E] shadow-md backdrop-blur-md"
+                  >
+                    {serverClusters.reduce((sum, c) => sum + c.count, 0)} clustered
+                  </span>
+                )}
+                <MapMarkerLegend
+                  spots={visibleSpotsForMap}
+                  showDoneQuests={showDoneQuests}
+                  onToggleDoneQuests={() => setShowDoneQuests((prev) => !prev)}
+                />
+              </div>
             </div>
           ) : (
             <>
               <div ref={mapContainerRef} className={`absolute inset-0 w-full h-full z-0 ${pinPlacementActive ? 'jdq-pin-mode' : ''}`} />
-              <div className="pointer-events-none absolute bottom-24 right-3 sm:bottom-4 sm:right-4 z-10">
-                <MapMarkerLegend spots={spots} />
+              <div className="pointer-events-none absolute bottom-24 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2">
+                {serverClusters.length > 0 && (
+                  <span
+                    data-testid="map-server-clusters-badge"
+                    className="pointer-events-auto rounded-2xl border border-[#E3DFD5] bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#582F0E] shadow-md backdrop-blur-md"
+                  >
+                    {serverClusters.reduce((sum, c) => sum + c.count, 0)} clustered
+                  </span>
+                )}
+                <MapMarkerLegend
+                  spots={visibleSpotsForMap}
+                  showDoneQuests={showDoneQuests}
+                  onToggleDoneQuests={() => setShowDoneQuests((prev) => !prev)}
+                />
               </div>
             </>
           )}

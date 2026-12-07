@@ -235,7 +235,7 @@ export function firstInvalidPostingStep(draft: SpotPostingDraft): SpotPostingSte
 
 export function buildSpotPayload(
   draft: SpotPostingDraft,
-  media: { assetId?: string | null; imageUrl?: string | null } = {}
+  media: { assetId?: string | null; extraAssetIds?: string[]; imageUrl?: string | null } = {}
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     name: draft.name.trim(),
@@ -253,9 +253,13 @@ export function buildSpotPayload(
     amenities: draft.amenities,
     image_url: media.imageUrl || '',
   };
-  if (media.assetId) {
-    payload.asset_id = media.assetId;
-    payload.asset_ids = [media.assetId];
+  const allAssetIds = [
+    ...(media.assetId ? [media.assetId] : []),
+    ...(media.extraAssetIds ?? []).filter(Boolean),
+  ].filter((id, idx, arr) => arr.indexOf(id) === idx);
+  if (allAssetIds.length > 0) {
+    payload.asset_id = allAssetIds[0];
+    payload.asset_ids = allAssetIds;
   }
   return payload;
 }

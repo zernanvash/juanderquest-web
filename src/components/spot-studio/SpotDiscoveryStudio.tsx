@@ -172,13 +172,19 @@ export function SpotDiscoveryStudio({ initial }: { initial: InitialSpotLocation 
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3" aria-live="polite">
               <p className="flex items-center gap-1.5 text-sm font-black text-[#2D6A4F]">
                 <MapPin className="h-4 w-4 shrink-0" />
-                {recognizing ? 'Recognizing this place…' : place ? `${place}, Pangasinan` : 'Pinned on the map'}
+                {recognizing
+                  ? 'Recognizing this place…'
+                  : place
+                    ? recognition?.outside_pangasinan
+                      ? `${place}${recognition.province ? `, ${recognition.province}` : ', Philippines'}`
+                      : `${place}, Pangasinan`
+                    : 'Pinned on the map'}
               </p>
               <p className="mt-0.5 text-[11px] text-[#514532]">{draft.address || 'Move the map so the pin sits on the spot.'}</p>
               {photoNote && <p className="mt-1.5 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-[#2D6A4F]">{photoNote}</p>}
               {source === 'fallback-anchor' && !locating && <p className="mt-1.5 text-[11px] font-bold text-[#B45309]">Starting at Lingayen. Move the map, use your GPS, or add a photo taken at the spot.</p>}
               {gpsNote && <p className="mt-1.5 text-[11px] font-bold text-amber-800">{gpsNote}</p>}
-              {recognition?.outside_pangasinan && <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-amber-800"><AlertCircle className="h-3.5 w-3.5" />This pin is outside Pangasinan. Double-check the location.</p>}
+              {recognition?.outside_pangasinan && <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#2D6A4F]"><Compass className="h-3.5 w-3.5" />Nationwide Philippines pin — verify the municipality and address below.</p>}
               <button type="button" onClick={() => setEditAddress(open => !open)} aria-expanded={editAddress} className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#2D6A4F] hover:underline">
                 <Pencil className="h-3 w-3" /> {editAddress ? 'Hide address fields' : 'Edit address manually'}
               </button>
@@ -330,39 +336,82 @@ function PublishButton({ composer, ready, onPublish, className = '' }: { compose
 function MediaPicker({ composer }: { composer: ReturnType<typeof useSpotComposer> }) {
   const camera = useRef<HTMLInputElement | null>(null);
   const gallery = useRef<HTMLInputElement | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const { media } = composer;
   const onPick = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = event.target.files;
+    if (files && files.length > 0) composer.selectMediaFiles(files);
     event.target.value = '';
-    if (file) composer.selectMedia(file);
+  };
+  const onDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragActive(false);
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      composer.selectMediaFiles(event.dataTransfer.files);
+    }
   };
   return (
-    <div className="space-y-2">
+    <div
+      className={`space-y-2 rounded-2xl transition ${dragActive ? 'ring-2 ring-[#2D6A4F] bg-emerald-50/40 p-1.5' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+      onDragLeave={() => setDragActive(false)}
+      onDrop={onDrop}
+      data-testid="spot-media-dropzone"
+    >
       <input ref={camera} type="file" accept="image/*" capture="environment" onChange={onPick} className="hidden" data-testid="camera-input" />
-      <input ref={gallery} type="file" accept="image/*,video/*" onChange={onPick} className="hidden" data-testid="gallery-input" />
+      <input ref={gallery} type="file" accept="image/*,video/*" multiple onChange={onPick} className="hidden" data-testid="gallery-input" />
       {!media.file ? (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => camera.current?.click()} className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#2D6A4F] px-3 text-xs font-black text-white transition hover:bg-[#1B4332]">
-            <Camera className="h-4 w-4" /> Take photo
-          </button>
-          <button type="button" onClick={() => gallery.current?.click()} className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#E3DFD5] bg-[#FAF9F5] px-3 text-xs font-bold text-[#582F0E] transition hover:border-[#2D6A4F]">
-            <ImagePlus className="h-4 w-4" /> Photo or 30s video
-          </button>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => camera.current?.click()} className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#2D6A4F] px-3 text-xs font-black text-white transition hover:bg-[#1B4332]">
+              <Camera className="h-4 w-4" /> Take photo
+            </button>
+            <button type="button" onClick={() => gallery.current?.click()} className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#E3DFD5] bg-[#FAF9F5] px-3 text-xs font-bold text-[#582F0E] transition hover:border-[#2D6A4F]">
+              <ImagePlus className="h-4 w-4" /> Photos or 30s video
+            </button>
+          </div>
+          <p className="text-center text-[11px] text-[var(--color-text-muted)]">
+            Drag &amp; drop one or more photos here — EXIF GPS auto-snaps your pin.
+          </p>
         </div>
       ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-[#E3DFD5] p-2">
-          <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-black">
-            {media.isVideo ? <video src={media.previewUrl ?? undefined} className="h-full w-full object-cover" muted />
-              : <img src={media.previewUrl ?? ''} alt="Selected destination media preview" className="h-full w-full object-cover" />}
-            <span className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white">{media.isVideo ? <Film className="h-3 w-3" /> : <Camera className="h-3 w-3" />}</span>
+        <div className="space-y-2">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#E3DFD5] p-2">
+            <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-black">
+              {media.isVideo ? <video src={media.previewUrl ?? undefined} className="h-full w-full object-cover" muted />
+                : <img src={media.previewUrl ?? ''} alt="Selected destination media preview" className="h-full w-full object-cover" />}
+              <span className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white">{media.isVideo ? <Film className="h-3 w-3" /> : <Camera className="h-3 w-3" />}</span>
+            </div>
+            <div className="min-w-0 flex-1 text-[11px] font-bold">
+              {media.uploading ? <span className="flex items-center gap-1.5 text-[var(--color-text-muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin text-[#2D6A4F]" />Uploading…</span>
+                : media.assetId ? <span className="flex items-center gap-1.5 text-[#2D6A4F]"><Check className="h-3.5 w-3.5" />Uploaded · cover photo</span>
+                  : <span className="text-red-600">Upload failed</span>}
+            </div>
+            {!media.uploading && !media.assetId && <button type="button" onClick={composer.retryUpload} className="rounded-lg border border-[#E3DFD5] bg-white px-2.5 py-1.5 text-[10px] font-black text-[#2D6A4F]">Retry upload</button>}
+            <button type="button" onClick={composer.removeMedia} className="rounded-lg border border-[#E3DFD5] bg-white px-2.5 py-1.5 text-[10px] font-black text-red-600 hover:bg-red-50">Remove</button>
           </div>
-          <div className="min-w-0 flex-1 text-[11px] font-bold">
-            {media.uploading ? <span className="flex items-center gap-1.5 text-[var(--color-text-muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin text-[#2D6A4F]" />Uploading…</span>
-              : media.assetId ? <span className="flex items-center gap-1.5 text-[#2D6A4F]"><Check className="h-3.5 w-3.5" />Uploaded · cover photo</span>
-                : <span className="text-red-600">Upload failed</span>}
+          <div className="flex flex-wrap items-center gap-2">
+            {media.extra.map((item) => (
+              <div key={item.localId} className="relative h-14 w-16 overflow-hidden rounded-xl border border-[#E3DFD5] bg-stone-100">
+                <img src={item.previewUrl} alt="Additional spot photo" className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => composer.removeExtraMedia(item.localId)}
+                  aria-label="Remove additional photo"
+                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white hover:bg-red-600"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => gallery.current?.click()}
+              className="inline-flex h-14 items-center gap-1 rounded-xl border border-dashed border-[#E3DFD5] bg-[#FAF9F5] px-3 text-xs font-bold text-[#582F0E] hover:border-[#2D6A4F]"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add more photos
+            </button>
           </div>
-          {!media.uploading && !media.assetId && <button type="button" onClick={composer.retryUpload} className="rounded-lg border border-[#E3DFD5] bg-white px-2.5 py-1.5 text-[10px] font-black text-[#2D6A4F]">Retry upload</button>}
-          <button type="button" onClick={composer.removeMedia} className="rounded-lg border border-[#E3DFD5] bg-white px-2.5 py-1.5 text-[10px] font-black text-red-600 hover:bg-red-50">Remove</button>
         </div>
       )}
       {media.error && <p className="flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 p-2 text-[11px] font-bold text-red-700"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{media.error}</p>}

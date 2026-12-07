@@ -1,17 +1,23 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+'use client';
 
-const SESSION_COOKIE_NAMES = [
-  '__Host-jdq_session',
-  'jdq_session',
-  'jdq_presentation_session',
-] as const;
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
 
-export default async function RootPage() {
-  const cookieStore = await cookies();
-  const hasSession = SESSION_COOKIE_NAMES.some((name) => Boolean(cookieStore.get(name)?.value));
+export default function RootPage() {
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
 
-  // Plan 129 WP-2 (D5): never force Android/iOS web visitors to /download.
-  // Signed-in travelers land on /dashboard; guests land directly on SSR /explore.
-  redirect(hasSession ? '/dashboard' : '/explore');
+  useEffect(() => {
+    if (isLoading) return;
+    // Plan 129 WP-2/WP-3: __Host-jdq_session belongs to api.juanderquest.app, so
+    // the web server never sees it. Redirect client-side once auth finishes loading.
+    router.replace(user ? '/dashboard' : '/explore');
+  }, [isLoading, router, user]);
+
+  return (
+    <main className="min-h-dvh flex items-center justify-center bg-[var(--color-bg-base)] text-[var(--color-text-muted)] text-sm font-medium">
+      Loading JuanDerQuest…
+    </main>
+  );
 }

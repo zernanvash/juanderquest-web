@@ -761,64 +761,37 @@ export const Navigation: React.FC<{
         {/* Persistent Desktop Left Navigation Sidebar */}
         <aside
           aria-label="Sidebar Navigation"
-          className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border-default)] bg-white/95 backdrop-blur-md sticky top-0 h-dvh z-30 transition-[width] duration-300 ease-in-out select-none ${
+          className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border-default)] bg-white/95 backdrop-blur-md sticky top-14 h-[calc(100dvh-3.5rem)] z-30 transition-[width] duration-300 ease-in-out select-none ${
             isDesktopDrawerCollapsed ? 'w-[72px]' : 'w-64 xl:w-72'
           }`}
         >
-          {/* Top Brand Logo & Collapse / Expand Toggle Header */}
-          <div className="h-14 px-3 border-b border-[var(--color-border-default)]/60 flex items-center justify-between shrink-0">
-            <Link
-              href="/explore"
-              className={`flex items-center group shrink-0 ${isDesktopDrawerCollapsed ? 'w-full justify-center' : 'gap-2.5'}`}
-              title="JuanDerQuest — Explore"
-            >
-              <div className="w-8 h-8 rounded-xl bg-white border border-[var(--color-border-default)] p-1 flex items-center justify-center shadow-xs group-hover:border-[var(--color-brand-primary)]/60 transition-colors duration-200">
-                <img src="/logo.png" alt="JuanDerQuest" width="24" height="24" className="w-6 h-6 object-contain" />
-              </div>
-              {!isDesktopDrawerCollapsed && (
-                <span className="font-black text-sm text-[var(--color-brand-brown)] tracking-tight">
-                  JuanDerQuest
-                </span>
-              )}
-            </Link>
-
+          {/* Sidebar Collapse / Expand Toggle Header (logo lives once in the desktop top bar) */}
+          <div className={`h-11 px-3 border-b border-[var(--color-border-default)]/60 flex items-center shrink-0 ${isDesktopDrawerCollapsed ? 'justify-center' : 'justify-between'}`}>
             {!isDesktopDrawerCollapsed && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDesktopDrawerCollapsed(true);
-                  try {
-                    localStorage.setItem('juanderquest_nav_collapsed', 'true');
-                  } catch {}
-                }}
-                title="Collapse sidebar"
-                aria-label="Collapse sidebar"
-                className="p-1.5 rounded-lg text-stone-500 hover:text-[var(--color-brand-primary)] hover:bg-[var(--color-bg-subtle)] transition cursor-pointer"
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+                Menu
+              </span>
             )}
-          </div>
-
-          {/* Quick Expand Button when Collapsed */}
-          {isDesktopDrawerCollapsed && (
-            <div className="py-1 flex justify-center border-b border-[var(--color-border-default)]/40">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDesktopDrawerCollapsed(false);
-                  try {
-                    localStorage.setItem('juanderquest_nav_collapsed', 'false');
-                  } catch {}
-                }}
-                title="Expand sidebar"
-                aria-label="Expand sidebar"
-                className="p-1.5 rounded-lg text-stone-500 hover:text-[var(--color-brand-primary)] hover:bg-[var(--color-bg-subtle)] transition cursor-pointer"
-              >
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isDesktopDrawerCollapsed;
+                setIsDesktopDrawerCollapsed(next);
+                try {
+                  localStorage.setItem('juanderquest_nav_collapsed', String(next));
+                } catch {}
+              }}
+              title={isDesktopDrawerCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={isDesktopDrawerCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="p-1.5 rounded-lg text-stone-500 hover:text-[var(--color-brand-primary)] hover:bg-[var(--color-bg-subtle)] transition cursor-pointer"
+            >
+              {isDesktopDrawerCollapsed ? (
                 <PanelLeft className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          </div>
 
           {/* Activity / Notifications Action Row */}
           <div className="px-2 pb-1.5 shrink-0 relative" ref={notificationsRef}>

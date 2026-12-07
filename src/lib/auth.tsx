@@ -564,6 +564,8 @@ export const useAuth = () => {
   return context;
 };
 
+export const useOptionalAuth = () => useContext(AuthContext) ?? null;
+
 // Guard for pages that require a traveler session. Redirects to the login page.
 export const useRequireAuth = (): { user: UserModel; token: string; isReady: boolean } => {
   const { user, token, isLoading, sessionUnavailable } = useAuth();

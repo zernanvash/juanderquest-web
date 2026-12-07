@@ -19,7 +19,19 @@ export interface RankedFeedInitialData {
   initialRefreshSeed?: string | null;
 }
 
-export function useRankedFeed(identity: string, initial?: RankedFeedInitialData) {
+export interface RankedFeedFilters {
+  category?: string;
+  municipality?: string;
+}
+
+export function useRankedFeed(
+  identity: string,
+  initial?: RankedFeedInitialData,
+  filters?: RankedFeedFilters,
+) {
+  const activeCategory = filters?.category && filters.category !== 'ALL' ? filters.category : '';
+  const activeMunicipality = filters?.municipality && filters.municipality !== 'ALL' ? filters.municipality : '';
+  const hasFilters = Boolean(activeCategory || activeMunicipality);
   const hasInitialSpots = Boolean(initial?.initialSpots && initial.initialSpots.length > 0);
   const [spots, setSpots] = useState<SpotModel[]>(() => initial?.initialSpots ?? []);
   const [loading, setLoading] = useState(() => !hasInitialSpots);
@@ -201,31 +213,61 @@ export function useRankedFeed(identity: string, initial?: RankedFeedInitialData)
     else setLoadingMore(true);
     setError('');
     try {
-      const res = await api.get('/feed', {
-        params: {
-          cursor: reset ? undefined : cursor.current,
-          limit: 10,
-          refresh_seed: refreshSeedRef.current,
-        },
-        signal: controller.signal,
-      });
-      if (!res.data?.success || !Array.isArray(res.data.data?.items)) throw new Error('Invalid feed');
-      if (controller.signal.aborted || current !== generation.current) return;
-      const incoming = (res.data.data.items as Parameters<typeof normalizeSpot>[0][]).map(normalizeSpot);
-      setSpots((previous) => {
-        const base = reset ? [] : previous;
-        const seen = new Set(base.map((item) => item.id));
-        return [
-          ...base,
-          ...incoming.filter((item) => {
-            if (seen.has(item.id)) return false;
-            seen.add(item.id);
-            return true;
-          }),
-        ];
-      });
-      cursor.current = res.data.data.cursor || null;
-      setHasMore(Boolean(res.data.data.has_more));
+      if (hasFilters) {
+        const res = await api.get('/spots', {
+          params: {
+            categories: activeCategory || undefined,
+            municipality: activeMunicipality || undefined,
+            cursor: reset ? undefined : cursor.current || undefined,
+            limit: 10,
+          },
+          signal: controller.signal,
+        });
+        if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error('Invalid spots response');
+        if (controller.signal.aborted || current !== generation.current) return;
+        const incoming = (res.data.data as Parameters<typeof normalizeSpot>[0][]).map(normalizeSpot);
+        setSpots((previous) => {
+          const base = reset ? [] : previous;
+          const seen = new Set(base.map((item) => item.id));
+          return [
+            ...base,
+            ...incoming.filter((item) => {
+              if (seen.has(item.id)) return false;
+              seen.add(item.id);
+              return true;
+            }),
+          ];
+        });
+        const nextCursor = typeof res.data.meta?.next_cursor === 'string' ? res.data.meta.next_cursor : null;
+        cursor.current = nextCursor;
+        setHasMore(Boolean(nextCursor));
+      } else {
+        const res = await api.get('/feed', {
+          params: {
+            cursor: reset ? undefined : cursor.current,
+            limit: 10,
+            refresh_seed: refreshSeedRef.current,
+          },
+          signal: controller.signal,
+        });
+        if (!res.data?.success || !Array.isArray(res.data.data?.items)) throw new Error('Invalid feed');
+        if (controller.signal.aborted || current !== generation.current) return;
+        const incoming = (res.data.data.items as Parameters<typeof normalizeSpot>[0][]).map(normalizeSpot);
+        setSpots((previous) => {
+          const base = reset ? [] : previous;
+          const seen = new Set(base.map((item) => item.id));
+          return [
+            ...base,
+            ...incoming.filter((item) => {
+              if (seen.has(item.id)) return false;
+              seen.add(item.id);
+              return true;
+            }),
+          ];
+        });
+        cursor.current = res.data.data.cursor || null;
+        setHasMore(Boolean(res.data.data.has_more));
+      }
     } catch (cause) {
       if (controller.signal.aborted || current !== generation.current) return;
       const isExpired =
@@ -242,7 +284,7 @@ export function useRankedFeed(identity: string, initial?: RankedFeedInitialData)
         setLoadingMore(false);
       }
     }
-  }, []);
+  }, [hasFilters, activeCategory, activeMunicipality]);
 
   useEffect(() => {
     if (!skippedInitialFetchRef.current && hasInitialSpots && identity === 'guest') {
