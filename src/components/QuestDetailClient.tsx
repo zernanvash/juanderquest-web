@@ -174,18 +174,14 @@ export default function QuestDetailClient() {
         idempotency_key: `web-complete-${questId}-${uuid()}`,
       });
       const payload = res.data?.data ?? {};
-      const hasPhotoStep = Boolean(quest?.steps?.some((s) => s.checkpoint_type === 'photo'));
-      const awarded = Number(payload.points_awarded ?? payload.reward_points_awarded ?? 0);
-      const pendingReview =
-        payload.status === 'submitted' ||
-        payload.review_status === 'pending' ||
-        payload.pending_review === true ||
-        (hasPhotoStep && awarded <= 0);
+      // Backend shape (handleSubmitOrCompleteAttempt): reward_awarded + awarded_points.
+      const awarded = Number(payload.awarded_points ?? 0);
+      const pendingReview = payload.reward_awarded !== true || payload.status === 'submitted';
 
       if (pendingReview) {
         setCompletionState({ kind: 'pending_review' });
       } else {
-        setCompletionState({ kind: 'approved', pointsAwarded: awarded > 0 ? awarded : quest?.rewardPoints });
+        setCompletionState({ kind: 'approved', pointsAwarded: awarded > 0 ? awarded : undefined });
       }
       await loadProgress();
     } catch (err: unknown) {

@@ -72,7 +72,7 @@ describe('QuestDetailClient web execution & AppBridgeCard', () => {
     mocks.post.mockImplementation((url: string) => {
       if (url.endsWith('/complete')) {
         return Promise.resolve({
-          data: { success: true, data: { status: 'submitted', review_status: 'pending', points_awarded: 0 } },
+          data: { success: true, data: { status: 'submitted', reward_awarded: false, awarded_points: 0 } },
         });
       }
       return Promise.resolve({ data: { success: true, data: {} } });
@@ -98,5 +98,21 @@ describe('QuestDetailClient web execution & AppBridgeCard', () => {
     const celebration = await screen.findByTestId('pending-review-celebration');
     expect(celebration.textContent).toContain('Quest done! Your points arrive after a reviewer checks your photo');
     expect(celebration.textContent).not.toContain('+75');
+  });
+  it('shows the credited amount from awarded_points when the reward is instant', async () => {
+    mocks.post.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/complete')
+          ? { success: true, data: { status: 'completed', reward_awarded: true, awarded_points: 40 } }
+          : { success: true, data: {} },
+      })
+    );
+    render(<QuestDetailClient />);
+    expect(await screen.findByText('Heritage Photo & Quiz Walk')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Finish & Submit Quest/i }));
+    const done = await screen.findByTestId('approved-celebration');
+    expect(done.textContent).toContain('+40');
+    expect(done.textContent).not.toContain('+75');
+    expect(screen.queryByTestId('pending-review-celebration')).toBeNull();
   });
 });
