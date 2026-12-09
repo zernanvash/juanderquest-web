@@ -36,6 +36,7 @@ describe('isPublicPage', () => {
     expect(isPublicPage('/download')).toBe(true);
     expect(isPublicPage('/affiliate')).toBe(true);
     expect(isPublicPage('/privacy')).toBe(true);
+    expect(isPublicPage('/delete-account')).toBe(true);
     expect(isPublicPage('/terms')).toBe(true);
     expect(isPublicPage('/thank-you')).toBe(true);
   });

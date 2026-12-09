@@ -48,6 +48,10 @@ export default function Privacy() {
             <Link href="/report-bug" className="font-bold text-[#2D6A4F] underline">
               Report an issue
             </Link>
+            . To delete your account yourself, see{' '}
+            <Link href="/delete-account" className="font-bold text-[#2D6A4F] underline">
+              Delete your account
+            </Link>
             .
           </p>
         </section>

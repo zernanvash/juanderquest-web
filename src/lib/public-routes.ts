@@ -39,6 +39,8 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/report-bug',
   '/affiliate',
   '/privacy',
+  // Plan 133: Play Store account-deletion URL, must open without signing in.
+  '/delete-account',
   '/terms',
   '/thank-you',
 ]);
