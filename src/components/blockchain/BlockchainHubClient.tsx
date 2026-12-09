@@ -34,9 +34,10 @@ import {
   parseTransactionsBundle,
   type TransactionCategory,
   type TransactionRecord,
+  type TransactionsBundleInput,
 } from '@/lib/transactions';
 import { ChainReadiness } from '@/components/ChainReadiness';
-import { OnChainBadges } from '@/components/OnChainBadges';
+import { OnChainBadges, type BadgesResponse } from '@/components/OnChainBadges';
 import { Skeleton } from '@/components/Skeleton';
 import { TransactionReceiptModal } from './TransactionReceiptModal';
 
@@ -76,6 +77,18 @@ interface EmailEligibility {
   reason?: string;
 }
 
+/** Server reason codes from GET /auth/email/change/eligibility, in plain words. */
+const EMAIL_CHANGE_REASON: Record<string, { badge: string; text: string }> = {
+  WALLET_REQUIRED_FOR_EMAIL_CHANGE: {
+    badge: 'Needs Wallet',
+    text: 'Link a wallet first. Changing your login email needs a wallet signature plus an email code.',
+  },
+  EMAIL_CHANGE_COOLDOWN: {
+    badge: 'Please Wait',
+    text: 'You changed your email recently. Please wait before changing it again.',
+  },
+};
+
 export function BlockchainHubClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -83,7 +96,7 @@ export function BlockchainHubClient() {
 
   const [activeTab, setActiveTab] = useState<HubTab>(() => parseTab(searchParams.get('tab')));
   const [filter, setFilter] = useState<TransactionCategory>('all');
-  const [records, setRecords] = useState<TransactionRecord[]>([]);
+  const [bundle, setBundle] = useState<Omit<TransactionsBundleInput, 'fallbackWallet'>>({});
   const [selectedRecord, setSelectedRecord] = useState<TransactionRecord | null>(null);
   const [walletSummary, setWalletSummary] = useState<WalletSummary | null>(null);
   const [chainInfo, setChainInfo] = useState<ChainInfo>(DEFAULT_CHAIN_INFO);
@@ -193,13 +206,7 @@ export function BlockchainHubClient() {
           setError('Could not load transaction receipts right now. Please try again.');
         }
 
-        const parsed = parseTransactionsBundle({
-          ledgerData,
-          badgesData,
-          vouchersData: vouchersList,
-          fallbackWallet: linkedWallet,
-        });
-        setRecords(parsed);
+        setBundle({ ledgerData, badgesData, vouchersData: vouchersList });
       } catch {
         setError('Could not load wallet and blockchain data.');
       } finally {
@@ -207,8 +214,21 @@ export function BlockchainHubClient() {
         setRefreshing(false);
       }
     },
-    [linkedWallet, fallbackPoints]
+    [fallbackPoints]
   );
+
+  const records = useMemo<TransactionRecord[]>(
+    () => parseTransactionsBundle({ ...bundle, fallbackWallet: linkedWallet }),
+    [bundle, linkedWallet]
+  );
+
+  // OnChainBadges polls through this while a badge is minting, so the page
+  // fetches /me/chain/badges once and both the receipts and the badge list share it.
+  const reloadBadges = useCallback(async () => {
+    const res = await api.get('/me/chain/badges');
+    const badgesData = res?.data?.success ? res.data.data : null;
+    setBundle((prev) => ({ ...prev, badgesData }));
+  }, []);
 
   useEffect(() => {
     void loadAll(false);
@@ -730,11 +750,14 @@ export function BlockchainHubClient() {
                         : 'bg-stone-200 text-stone-700'
                     }`}
                   >
-                    {emailEligibility?.eligible ? 'Eligible' : linkedWallet ? 'Check Status' : 'Needs Wallet'}
+                    {emailEligibility?.eligible
+                      ? 'Eligible'
+                      : (emailEligibility?.reason && EMAIL_CHANGE_REASON[emailEligibility.reason]?.badge) ||
+                        (linkedWallet ? 'Unavailable' : 'Needs Wallet')}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  {emailEligibility?.reason ||
+                  {(emailEligibility?.reason && EMAIL_CHANGE_REASON[emailEligibility.reason]?.text) ||
                     'Changing your login email requires a linked wallet signature plus email OTP verification (available in Mobile Settings → Email).'}
                 </p>
               </div>
@@ -921,7 +944,12 @@ export function BlockchainHubClient() {
           </div>
 
           {/* Soulbound Badges Mint Status */}
-          <OnChainBadges onWalletChanged={() => void handleRefreshAll()} />
+          <OnChainBadges
+            hideWalletControls
+            badgesData={(bundle.badgesData as BadgesResponse | null | undefined) ?? null}
+            badgesLoading={loading}
+            onReload={reloadBadges}
+          />
         </section>
       )}
 

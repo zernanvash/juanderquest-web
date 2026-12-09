@@ -120,4 +120,20 @@ describe('OnChainBadges', () => {
 
     window.matchMedia = origMatchMedia;
   });
+
+  it('controlled mode (Plan 134 hub): uses parent data, no own fetch, no wallet buttons', async () => {
+    const onReload = vi.fn().mockResolvedValue(undefined);
+    render(
+      <OnChainBadges
+        hideWalletControls
+        badgesData={{ walletAddress: WALLET, mintingEnabled: true, badges: [badge({})] }}
+        onReload={onReload}
+      />
+    );
+    expect(await screen.findByText('First Footstep')).toBeTruthy();
+    expect(get).not.toHaveBeenCalled();
+    expect(onReload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Unlink/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Link wallet/ })).toBeNull();
+  });
 });

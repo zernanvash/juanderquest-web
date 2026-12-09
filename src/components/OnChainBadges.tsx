@@ -22,7 +22,7 @@ export interface OnChainBadge {
   tokenUrl: string | null;
 }
 
-interface BadgesResponse {
+export interface BadgesResponse {
   walletAddress: string | null;
   mintingEnabled: boolean;
   badges: OnChainBadge[];
@@ -73,9 +73,28 @@ function markBadgeAsCelebrated(id: string) {
 }
 
 /** Plan 50 & Plan 53: the traveler's achievements as soulbound badges on the test chain with GSAP minting ceremony */
-export function OnChainBadges({ onWalletChanged }: { onWalletChanged?: () => void }) {
-  const [data, setData] = useState<BadgesResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+interface OnChainBadgesProps {
+  onWalletChanged?: () => void;
+  /** Hide Link/Unlink when the page already has wallet controls (Plan 134 hub). */
+  hideWalletControls?: boolean;
+  /** Controlled mode: the parent owns the /me/chain/badges data and refetch. */
+  badgesData?: BadgesResponse | null;
+  badgesLoading?: boolean;
+  onReload?: () => Promise<void>;
+}
+
+export function OnChainBadges({
+  onWalletChanged,
+  hideWalletControls = false,
+  badgesData,
+  badgesLoading = false,
+  onReload,
+}: OnChainBadgesProps) {
+  const controlled = onReload !== undefined;
+  const [ownData, setData] = useState<BadgesResponse | null>(null);
+  const [ownLoading, setLoading] = useState(true);
+  const data = controlled ? (badgesData ?? null) : ownData;
+  const loading = controlled ? badgesLoading : ownLoading;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -88,6 +107,11 @@ export function OnChainBadges({ onWalletChanged }: { onWalletChanged?: () => voi
 
   const load = useCallback(async () => {
     try {
+      if (onReload) {
+        await onReload();
+        setError(null);
+        return;
+      }
       const res = await api.get('/me/chain/badges');
       const nextData: BadgesResponse | null = res.data?.data ?? null;
       setData(nextData);
@@ -97,9 +121,11 @@ export function OnChainBadges({ onWalletChanged }: { onWalletChanged?: () => voi
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onReload]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!controlled) void load();
+  }, [controlled, load]);
 
   // Check for badge state changes whenever data updates
   useEffect(() => {
@@ -320,7 +346,7 @@ export function OnChainBadges({ onWalletChanged }: { onWalletChanged?: () => voi
               : 'Link a wallet to receive your badges. Earned badges wait for you.'}
           </p>
         </div>
-        {isHexWallet(wallet) ? (
+        {hideWalletControls ? null : isHexWallet(wallet) ? (
           <button type="button" onClick={() => void unlinkWallet()} disabled={busy}
             className="min-h-11 rounded-xl border border-[var(--color-border-default)] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
             <Unlink className="w-3.5 h-3.5" aria-hidden="true" /> Unlink

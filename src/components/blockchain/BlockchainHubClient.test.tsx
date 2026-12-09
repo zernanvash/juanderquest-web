@@ -23,7 +23,11 @@ vi.mock('@/components/ChainReadiness', () => ({
 }));
 
 vi.mock('@/components/OnChainBadges', () => ({
-  OnChainBadges: () => <div data-testid="mock-onchain-badges">OnChainBadges</div>,
+  OnChainBadges: (props: { hideWalletControls?: boolean; badgesData?: { badges?: unknown[] } | null }) => (
+    <div data-testid="mock-onchain-badges" data-hide-wallet={String(props.hideWalletControls)}>
+      OnChainBadges {props.badgesData?.badges?.length ?? 0}
+    </div>
+  ),
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -213,5 +217,30 @@ describe('BlockchainHubClient (Plan 134)', () => {
     expect(screen.getByText('JDQTestDistributor')).toBeTruthy();
     expect(screen.getByText('JuanDerQuest Test Badge (tJDB)')).toBeTruthy();
     expect(screen.getByTestId('mock-onchain-badges')).toBeTruthy();
+  });
+
+  it('shares one /me/chain/badges fetch with the badge list and hides its duplicate wallet buttons', async () => {
+    render(<BlockchainHubClient />);
+    await waitFor(() => expect(screen.getByText('First Trail Badge')).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: /Blockchain & Badges/i }));
+    const badges = screen.getByTestId('mock-onchain-badges');
+    expect(badges.getAttribute('data-hide-wallet')).toBe('true');
+    expect(badges.textContent).toContain('OnChainBadges 1');
+    const badgeCalls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/me/chain/badges');
+    expect(badgeCalls).toHaveLength(1);
+  });
+
+  it('explains the email-change cooldown in plain words, not the server code', async () => {
+    const base = vi.mocked(api.get).getMockImplementation()!;
+    vi.mocked(api.get).mockImplementation(async (url: string) =>
+      url === '/auth/email/change/eligibility'
+        ? { data: { success: true, data: { eligible: false, reason: 'EMAIL_CHANGE_COOLDOWN' } } }
+        : base(url)
+    );
+    mockSearchParams = new URLSearchParams('tab=account');
+    render(<BlockchainHubClient />);
+    expect(await screen.findByText(/Please wait before changing it again/)).toBeTruthy();
+    expect(screen.getByText('Please Wait')).toBeTruthy();
+    expect(screen.queryByText(/EMAIL_CHANGE_COOLDOWN/)).toBeNull();
   });
 });
