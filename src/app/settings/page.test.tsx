@@ -71,8 +71,8 @@ describe('SettingsPage (Hub)', () => {
       const appearanceLink = screen.getByRole('link', { name: /^Appearance: Preview and equip/i });
       expect(appearanceLink.getAttribute('href')).toBe('/settings/appearance');
 
-      const walletLink = screen.getByRole('link', { name: /^Wallet & on-chain badges: Connect Web3/i });
-      expect(walletLink.getAttribute('href')).toBe('/settings/wallet');
+      const walletLink = screen.getByRole('link', { name: /^Wallet, blockchain & transactions: Manage your Web3/i });
+      expect(walletLink.getAttribute('href')).toBe('/transactions?tab=account');
 
       const submissionsLink = screen.getByRole('link', { name: /^My submissions: View and manage/i });
       expect(submissionsLink.getAttribute('href')).toBe('/history');

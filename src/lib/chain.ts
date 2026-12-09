@@ -53,4 +53,64 @@ export function formatTestNative(hexWei: unknown): string {
   return `${wei / unit}.${fraction}`;
 }
 
-export const explorerAddress = (address: string) => `${JDQ_CHAIN.explorer}/address/${address}`;
+export const explorerAddress = (address: string, explorer: string = JDQ_CHAIN.explorer) =>
+  `${explorer.replace(/\/+$/, '')}/address/${address}`;
+
+export const explorerTx = (txHash: string, explorer: string = JDQ_CHAIN.explorer) =>
+  `${explorer.replace(/\/+$/, '')}/tx/${txHash}`;
+
+export interface ChainInfo {
+  chainId: number;
+  name: string;
+  currency: string;
+  isTestnet: boolean;
+  explorer: string;
+  confirmations: number;
+  mintingEnabled: boolean;
+  contracts: {
+    token: string;
+    distributor: string;
+    badge: string;
+  };
+}
+
+export const DEFAULT_CHAIN_INFO: ChainInfo = {
+  chainId: JDQ_CHAIN.id,
+  name: JDQ_CHAIN.name,
+  currency: JDQ_CHAIN.currency,
+  isTestnet: true,
+  explorer: JDQ_CHAIN.explorer,
+  confirmations: 64,
+  mintingEnabled: false,
+  contracts: {
+    token: JDQ_CHAIN.contracts.token,
+    distributor: JDQ_CHAIN.contracts.distributor,
+    badge: JDQ_CHAIN.contracts.badge,
+  },
+};
+
+export async function fetchChainInfo(
+  getter: (path: string) => Promise<{ data?: { success?: boolean; data?: Partial<ChainInfo> } }>
+): Promise<ChainInfo> {
+  try {
+    const res = await getter('/chain/info');
+    const raw = res?.data?.success ? res.data.data : null;
+    if (!raw || typeof raw.chainId !== 'number') return DEFAULT_CHAIN_INFO;
+    return {
+      chainId: raw.chainId,
+      name: typeof raw.name === 'string' && raw.name ? raw.name : DEFAULT_CHAIN_INFO.name,
+      currency: typeof raw.currency === 'string' && raw.currency ? raw.currency : DEFAULT_CHAIN_INFO.currency,
+      isTestnet: typeof raw.isTestnet === 'boolean' ? raw.isTestnet : true,
+      explorer: typeof raw.explorer === 'string' && raw.explorer ? raw.explorer : DEFAULT_CHAIN_INFO.explorer,
+      confirmations: typeof raw.confirmations === 'number' ? raw.confirmations : DEFAULT_CHAIN_INFO.confirmations,
+      mintingEnabled: typeof raw.mintingEnabled === 'boolean' ? raw.mintingEnabled : false,
+      contracts: {
+        token: raw.contracts?.token || DEFAULT_CHAIN_INFO.contracts.token,
+        distributor: raw.contracts?.distributor || DEFAULT_CHAIN_INFO.contracts.distributor,
+        badge: raw.contracts?.badge || DEFAULT_CHAIN_INFO.contracts.badge,
+      },
+    };
+  } catch {
+    return DEFAULT_CHAIN_INFO;
+  }
+}

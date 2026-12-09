@@ -10,7 +10,10 @@ import MapAudioSettingsPage from './map-audio/page';
 import StorageSettingsPage from './storage/page';
 import * as authModule from '@/lib/auth';
 
+const mockRedirect = vi.fn();
+
 vi.mock('next/navigation', () => ({
+  redirect: (...args: unknown[]) => mockRedirect(...args),
   usePathname: () => '/settings',
   useRouter: () => ({
     push: vi.fn(),
@@ -113,12 +116,9 @@ describe('Settings Sub-pages: <h1> and back link to /settings', () => {
     assertBackLink();
   });
 
-  it('renders Wallet sub-page with <h1> and back link', () => {
-    render(<WalletSettingsPage />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: /Wallet & On-Chain Badges/i })
-    ).toBeTruthy();
-    assertBackLink();
+  it('redirects Wallet sub-page to /transactions?tab=account (Plan 134 D2)', () => {
+    WalletSettingsPage();
+    expect(mockRedirect).toHaveBeenCalledWith('/transactions?tab=account');
   });
 
   it('renders Notifications sub-page with <h1> and back link', () => {

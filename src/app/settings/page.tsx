@@ -128,9 +128,9 @@ export default function SettingsPage() {
                   />
                   <SettingsRow
                     icon={Wallet}
-                    title="Wallet & on-chain badges"
-                    description="Connect Web3 wallet and review Soulbound Badges."
-                    href="/settings/wallet"
+                    title="Wallet, blockchain & transactions"
+                    description="Manage your Web3 wallet, Polygon Amoy details, Soulbound Badges, and receipts."
+                    href="/transactions?tab=account"
                   />
                 </div>
               </section>

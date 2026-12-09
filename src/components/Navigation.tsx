@@ -31,6 +31,7 @@ import {
   Plus,
   Download,
   Bug,
+  Wallet,
 } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { CelebrationEffects, triggerCelebration } from '@/components/CelebrationEffects';
@@ -409,6 +410,7 @@ export const Navigation: React.FC<{
     {
       label: 'Account',
       items: [
+        { label: 'Wallet & Transactions', href: '/transactions', icon: Wallet },
         { label: 'Notifications', href: '/notifications', icon: Bell },
         { label: 'Explorer Settings', href: '/settings', icon: Settings },
         { label: 'Download App', href: '/download', icon: Download },
