@@ -81,4 +81,16 @@ describe('parseTransactionsBundle (Plan 134)', () => {
     expect(receiptText).toContain('Token ID: #42');
     expect(receiptText).toContain('Blockchain Scan: https://amoy.polygonscan.com/tx/0xabc123');
   });
+
+  it('shows ledger amounts (stored per 1000) as points', () => {
+    const records = parseTransactionsBundle({
+      ledgerData: {
+        governance_ledger: [
+          { id: 'g1', reason: 'quest_reward_credit', amount_mjdq: 50000 },
+          { id: 'g2', reason: 'proposal_vote_fee', amount_mjdq: -500 },
+        ],
+      },
+    });
+    expect(records.map((r) => r.amountLabel)).toEqual(expect.arrayContaining(['+50 mJDQ', '-0.5 mJDQ']));
+  });
 });

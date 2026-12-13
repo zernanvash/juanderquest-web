@@ -130,8 +130,9 @@ export function parseTransactionsBundle({
       if (!raw || typeof raw !== 'object') continue;
       const id = String(raw.id ?? raw.entry_id ?? '');
       const reason = String(raw.reason ?? raw.type ?? 'ledger_entry');
-      const amountMjdq = Math.trunc(Number(raw.amount_mjdq ?? 0));
-      const isCredit = amountMjdq >= 0;
+      // The ledger stores 1000 units per point; show points like the rest of the app.
+      const amountPoints = Number((Number(raw.amount_mjdq ?? 0) / 1000).toFixed(3));
+      const isCredit = amountPoints >= 0;
       const sign = isCredit ? '+' : '';
       const refId = String(raw.reference_id ?? raw.proposal_id ?? '');
       items.push({
@@ -139,7 +140,7 @@ export function parseTransactionsBundle({
         title: humanizeReason(reason),
         subtitle: refId ? `Ref: ${refId}` : 'Governance & points ledger',
         category: categoryForLedgerReason(reason),
-        amountLabel: `${sign}${amountMjdq} mJDQ`,
+        amountLabel: `${sign}${amountPoints} mJDQ`,
         isCredit,
         timestamp: parseIsoTimestamp(raw.created_at),
         status: 'Confirmed',
