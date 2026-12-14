@@ -205,4 +205,45 @@ describe('ExploreClient (Plan 129 WP-3)', () => {
     expect(await screen.findByText('Bangus Festival')).toBeTruthy();
     expect(await screen.findByText('Scout Ana')).toBeTruthy();
   });
+
+  it('Plan 136: shows one Featured Hidden Gem spotlight and leaves its spot out of the feed', async () => {
+    const base = mocks.apiGet.getMockImplementation()!;
+    mocks.apiGet.mockImplementation(async (url: string, config?: unknown) => {
+      if (url === '/spots/highlights') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                id: 'spot-1',
+                slug: 'hundred-islands-national-park',
+                name: 'Hundred Islands',
+                municipality: 'Alaminos',
+                crowd_status: 'estimated_quiet',
+                is_hidden_gem: true,
+                badge_label: 'FEATURED · HIDDEN GEM',
+                reason: '4.2 km away · Quiet right now',
+                distance_km: 4.2,
+                has_active_quest: true,
+              },
+            ],
+            meta: { algorithm: 'featured_hidden_gem_v2', estimated_not_live: true, location_source: 'gps' },
+          },
+        };
+      }
+      return base(url, config);
+    });
+    const { container } = render(<ExploreClient initialSpots={SAMPLE_SPOTS} initialHasMore={false} />);
+
+    expect(await screen.findByText('FEATURED · HIDDEN GEM')).toBeTruthy();
+    expect(screen.getByText('4.2 km away · Quiet right now')).toBeTruthy();
+    expect(screen.getByText("4.2 km away ·")).toBeTruthy();
+    expect(screen.getByText('Active quest')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Explore this place/ }).getAttribute('href')).toBe(
+      '/spots/hundred-islands-national-park',
+    );
+    await waitFor(() => expect(container.querySelector('[data-spot-id="spot-1"]')).toBeNull());
+    expect(container.querySelector('[data-spot-id="spot-2"]')).not.toBeNull();
+    expect(screen.queryByText('Featured Destination')).toBeNull();
+  });
 });

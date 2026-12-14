@@ -23,6 +23,7 @@ import { SpotCardSkeleton } from '@/components/Skeleton';
 import { useSavedLibrary } from '@/lib/saved-library';
 import { JuanChoiceRail } from '@/components/JuanChoiceRail';
 import { JuanChoiceSpotlightCard } from '@/components/JuanChoiceSpotlightCard';
+import { HiddenGemHighlights } from '@/components/HiddenGemHighlights';
 import { getPublicJuanChoiceSpotlight, planJuanChoicePlacement, type JuanChoiceSpotlight } from '@/lib/juanchoice';
 import { fetchPublicTravelers, type PublicTravelerSummary } from '@/lib/social';
 import { DestinationMedia } from '@/components/DestinationMedia';
@@ -99,7 +100,26 @@ export function ExploreClient({
   const [scoutError, setScoutError] = useState('');
   const [juanChoiceSpotlight, setJuanChoiceSpotlight] = useState<JuanChoiceSpotlight | null>(initialSpotlight);
   const [upcomingFestival, setUpcomingFestival] = useState<UpcomingFestival | null>(null);
+  // Plan 136: one Featured Hidden Gem spotlight (`/spots/highlights` data[0]) replaces the old
+  // "first spot with a photo" Featured Destination; its spot is left out of the feed below.
+  const [spotlightTopId, setSpotlightTopId] = useState<string | null>(null);
+  const [spotlightCoords, setSpotlightCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [loadingFestival, setLoadingFestival] = useState(true);
+
+  // Plan 136: use the traveler's position only when location is already allowed; never prompt here.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.permissions?.query || !navigator.geolocation) return;
+    let cancelled = false;
+    navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((status) => {
+      if (cancelled || status.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { if (!cancelled) setSpotlightCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+        () => {},
+        { maximumAge: 10 * 60_000, timeout: 8_000 },
+      );
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const syncFilterUrl = useCallback(
     (nextCategory: string, nextMunicipality: string) => {
@@ -244,13 +264,11 @@ export function ExploreClient({
   ).sort((a, b) => a.localeCompare(b));
 
   const visibleSpots = allOrdinarySpots.filter((s) => {
+    if (s.id === spotlightTopId) return false;
     const matchesCat = selectedCategory === 'ALL' || s.category === selectedCategory;
     const matchesMuni = selectedMunicipality === 'ALL' || s.municipality === selectedMunicipality;
     return matchesCat && matchesMuni;
   });
-
-  // Spotlight recommendations (only show photo hero when a photo exists)
-  const topHeroSpot = allOrdinarySpots.find((s) => Boolean(s.imageUrl && s.imageUrl.trim())) || null;
 
   const exploreSidePanel = (
     <div className="space-y-4">
@@ -292,20 +310,6 @@ export function ExploreClient({
           </p>
         )}
       </div>
-
-      {/* Featured Destination Spotlight Card (only when photo exists) */}
-      {topHeroSpot && (
-        <div className="p-3 space-y-2.5 rounded-2xl bg-[#FAF9F5] border border-[#E3DFD5]">
-          <div className="flex items-center gap-1.5 text-xs font-black text-[#582F0E]">
-            <Sparkles className="w-4 h-4 text-[#FFB703]" />
-            <span>Featured Destination</span>
-          </div>
-          <Link href={appRoutes.spot(topHeroSpot.id)} className="block space-y-1">
-            <h4 className="text-xs font-bold text-[#2C221E]">{topHeroSpot.name}</h4>
-            <p className="text-xs text-[var(--color-text-muted)]">{topHeroSpot.municipality}</p>
-          </Link>
-        </div>
-      )}
 
       {/* JuanChoice Spotlight Rail */}
       <JuanChoiceRail className="bg-white border border-[var(--color-border-default)] rounded-2xl p-3.5 shadow-2xs space-y-3" />
@@ -528,6 +532,14 @@ export function ExploreClient({
               </div>
             </div>
 
+            {/* Plan 136: the unified Featured Hidden Gem spotlight */}
+            <HiddenGemHighlights
+              actorId={user?.id}
+              spots={spots}
+              userCoords={spotlightCoords}
+              onTopPickChange={setSpotlightTopId}
+            />
+
             {/* Post Feed List */}
             {loading && spots.length === 0 ? (
               <div className="space-y-4" aria-busy="true" aria-label="Loading destinations">
@@ -566,7 +578,6 @@ export function ExploreClient({
               <div className="space-y-4">
                 {visibleSpots.map((spot, index) => {
                   const likeState = likes[spot.id] ?? { isLiked: Boolean(spot.liked) };
-                  const isFeaturedHero = index === 0;
                   const hasPhoto = Boolean(spot.imageUrl && spot.imageUrl.trim());
 
                   // Extract concise icon tags for title (max 2)
@@ -614,15 +625,6 @@ export function ExploreClient({
                       )}
                       {/* Compact Post Header & Caption Area */}
                       <div className="px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 space-y-2">
-                        {isFeaturedHero && (
-                          <div className="flex flex-wrap items-center gap-2 border-b border-amber-100 pb-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-[var(--color-brand-primary)]">
-                              <Sparkles className="h-3 w-3 text-[#FFB703]" />
-                              Featured Destination
-                            </span>
-                          </div>
-                        )}
-
                         {/* Meta Header */}
                         <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--color-text-muted)] leading-none">
                           <span className="font-bold text-[var(--color-brand-primary)] flex items-center gap-1">
